@@ -15,9 +15,32 @@ Four modes:
 
 - **Full spec**: `/setup-engine godot 4.6` — engine and version provided
 - **Engine only**: `/setup-engine unity` — engine provided, version will be looked up
+- **HGF-Web alias**: `/setup-engine hgf-web` — configure the built-in Vite + TypeScript H5 engine lane from `engines/hgf-web/`
 - **No args**: `/setup-engine` — fully guided mode (engine recommendation + version)
 - **Refresh**: `/setup-engine refresh` — update reference docs (see Section 10)
 - **Upgrade**: `/setup-engine upgrade [old-version] [new-version]` — migrate to a new engine version (see Section 11)
+
+Engine aliases recognized by this skill: `godot`, `unity`, `unreal`, `unreal engine`, `hgf-web`, `hgf`, `h5-game-factory`.
+
+If `hgf-web` / `hgf` / `h5-game-factory` is selected:
+
+1. Set `.studio/technical-preferences.md` to:
+   ```markdown
+   Engine: HGF-Web
+   Stack: Vite + TypeScript + Phaser 4 / Three.js / React 19
+   Templates: ui_flat / three_ui / three_wave / text_idle
+   Runtime: ${CLAUDE_PLUGIN_ROOT}/engines/hgf-web/framework/hgf
+   Test: npx vitest run + node scripts/verify.cjs + npx vite build
+   ```
+2. Do **not** create Godot/Unity/Unreal engine-reference docs.
+3. Do **not** ask for Godot language selection.
+4. Record the template decision in `.studio/technical-preferences.md` when known:
+   - pure 2D gameplay objects → `ui_flat`
+   - 3D scene + DOM UI → `three_ui`
+   - waves / enemies / shooting / tower-defense → `three_wave`
+   - text/idle/numeric simulation → `text_idle`
+5. Point implementation work to `${CLAUDE_PLUGIN_ROOT}/engines/hgf-web/skills/h5-game-factory/` and `${CLAUDE_PLUGIN_ROOT}/engines/hgf-web/README.md`.
+6. Treat the HGF hard rules as authoritative: gameplay rules in `src/game/domain/**`, values in `src/game/data/**`, `game-data.ts` as barrel export only, UI only dispatches commands, new pages/panels must enter `scripts/verify.cjs`.
 
 ---
 
@@ -37,7 +60,7 @@ If no engine is specified, run an interactive engine selection process:
 
 **Question 1 — Prior experience** (ask this first, always, via `AskUserQuestion`):
 - Prompt: "Have you worked in any of these engines before?"
-- Options: `Godot` / `Unity` / `Unreal Engine 5` / `Multiple — I'll explain` / `None of them`
+- Options: `Godot` / `Unity` / `Unreal Engine 5` / `HGF-Web (Vite + TypeScript)` / `Multiple — I'll explain` / `None of them`
 - If they pick a specific engine → recommend that engine. Prior experience outweighs all other factors. Confirm with them and skip the matrix.
 - If "None" or "Multiple" → continue to the questions below.
 
@@ -49,6 +72,7 @@ If no engine is specified, run an interactive engine selection process:
 - Platform rules that feed directly into the recommendation:
   - Mobile → Unity strongly preferred; Unreal is a poor fit; Godot is viable for simple mobile
   - Console → Unity or Unreal; Godot console support requires third-party publishers or significant extra work
+  - Web / H5 mini-game → **HGF-Web strongly preferred** when the project should use the built-in H5 templates and browser verification lane; Godot web export is an alternative for native-first games
   - Web → Godot exports cleanly to web; Unity WebGL is functional; Unreal has poor web support
   - PC only → all engines viable; other factors decide
   - Multiple → Unity is the most portable across PC/mobile/console
@@ -64,6 +88,12 @@ If no engine is specified, run an interactive engine selection process:
 Do NOT use a simple scoring matrix that eliminates engines. Instead, reason through the user's profile against the honest tradeoffs below, then present 1-2 recommendations with full context. Always end with the user choosing — never force a verdict.
 
 **Engine honest tradeoffs:**
+
+**HGF-Web (Vite + TypeScript + Phaser/Three/React)**
+- Genuine strengths: built-in H5 templates (`ui_flat`, `three_ui`, `three_wave`, `text_idle`), domain-only gameplay rules, command/snapshot runtime, Playwright `verify.cjs`, `vitest`, `vite build`, framework sync/release checks. Best for small H5 games that need repeatable production rather than a one-off engine project.
+- Real limitations: not a general desktop/console engine; not a 3D authoring environment; templates define the supported shapes. If the game needs complex native export or deep 3D tooling, choose Godot/Unity/Unreal instead.
+- Licensing reality: the engine lane is part of this plugin fork and carries the surrounding plugin license.
+- Best fit: browser mini-games, idle/text games, 2D arcade/economy games, Three + DOM 3D-lite scenes, wave shooters, rapid template-based production.
 
 **Godot 4**
 - Genuine strengths: 2D (best in class), stylized/indie 3D, rapid iteration, free forever (MIT), open source, gentlest learning curve, best for solo devs who want full control
@@ -84,7 +114,10 @@ Do NOT use a simple scoring matrix that eliminates engines. Instead, reason thro
 - Best fit: AAA-quality 3D; large open-world games; photorealistic visuals; developers with C++ experience or willing to use Blueprint; games targeting high-end PC/console where visual fidelity is a core selling point
 
 **Genre-specific guidance** (factor this into the recommendation):
-- 2D any style → Godot strongly preferred
+- H5 mini-game / browser-first / template-driven production → HGF-Web strongly preferred
+- Pure text/idle/numeric simulation → HGF-Web `text_idle`
+- Wave / enemies / shooting / tower-defense → HGF-Web `three_wave`
+- 2D any style → Godot strongly preferred; HGF-Web `ui_flat` for browser mini-games
 - 3D stylized / atmospheric / contained world → Godot viable, Unity solid alternative
 - 3D open world (large, seamless) → Unity or Unreal; Godot is not production-proven for this
 - 3D photorealistic / AAA-quality → Unreal

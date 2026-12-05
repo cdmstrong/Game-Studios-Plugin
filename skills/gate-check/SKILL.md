@@ -57,6 +57,26 @@ Note: in `solo` mode, director spawns (CD-PHASE-GATE, TD-PHASE-GATE, PR-PHASE-GA
 
 ---
 
+## 2a. HGF-Web Evidence
+
+When `.studio/technical-preferences.md` contains `Engine: HGF-Web`, or the project has `hgf_lock.json`, treat the following as valid engineering evidence in any phase gate:
+
+- `npx vitest run` output
+- `node scripts/verify.cjs` output
+- `npx vite build` output
+- screenshots under `shots/`
+- `node tools/validate-architecture.mjs` output when working inside `engines/hgf-web/`
+- `node tools/hgf-sync.mjs --all --check` and `node tools/hgf-release.mjs --no-e2e` when working inside `engines/hgf-web/`
+
+HGF-Web gate rules:
+
+- Gameplay rules must live in `src/game/domain/**`; page/UI files must not mutate state.
+- Values must live in `src/game/data/**`; `game-data.ts` must be a barrel export only.
+- Every new page/panel must be covered by `scripts/verify.cjs` assertions and screenshots.
+- Browser verification is not replaceable by pure domain tests. A gate may be CONCERNS if verify was not run, but cannot claim full engineering PASS without it.
+
+---
+
 ## 2. Phase Gate Definitions
 
 ### Gate: Concept → Systems Design

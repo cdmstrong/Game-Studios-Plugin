@@ -78,6 +78,33 @@ Report findings before proceeding: "Environment: [engine]. Test directory:
 Attempt to run the test suite via Bash. Select the command based on the engine
 detected in Phase 1:
 
+**HGF-Web:**
+
+For projects configured with `Engine: HGF-Web` in `.studio/technical-preferences.md`, or projects containing `hgf_lock.json`, run the HGF gate from the project root:
+
+```bash
+npx vitest run
+node scripts/verify.cjs
+npx vite build
+```
+
+The browser verification step requires the matching Vite dev server to be running on the template port (`ui_flat` 5193 / `three_ui` 5194 / `text_idle` 5196 / `three_wave` 5199). If the dev server is unavailable, record browser verification as NOT RUN and require the developer to start it before the final PASS.
+
+For HGF-Web stories, accepted evidence includes:
+
+- `shots/` screenshots produced by `scripts/verify.cjs`
+- console output from `node scripts/verify.cjs`
+- `npx vite build` output
+- `npx vitest run` output
+- optional factory-level checks when working inside `engines/hgf-web/`:
+  ```bash
+  node tools/validate-architecture.mjs
+  node tools/hgf-sync.mjs --all --check
+  node tools/hgf-release.mjs --no-e2e
+  ```
+
+Do **not** substitute Godot/Unity/Unreal commands for HGF-Web projects. A PASS verdict must include the HGF commands above.
+
 **Godot 4:**
 ```bash
 godot --headless --script tests/gdunit4_runner.gd 2>&1

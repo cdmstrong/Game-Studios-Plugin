@@ -23,6 +23,16 @@
 
 ---
 
+## 🧩 Engine Lanes
+
+This plugin includes a built-in H5/Web engine lane in `engines/hgf-web/`.
+
+- `/setup-engine hgf-web` configures Vite + TypeScript + Phaser/Three/React.
+- Templates: `ui_flat`, `three_ui`, `three_wave`, `text_idle`.
+- Engineering gates: `npx vitest run`, `node scripts/verify.cjs`, `npx vite build`.
+- HGF rules: gameplay in `src/game/domain/**`, values in `src/game/data/**`, `game-data.ts` is barrel export only.
+- See `engines/hgf-web/README.md` for the engine lane entry point.
+
 ## ✨ What's inside
 
 <table>
