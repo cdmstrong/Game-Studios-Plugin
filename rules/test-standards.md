@@ -41,3 +41,22 @@ func test1() -> void:  # VIOLATION: no descriptive name
     h.take_damage(25)  # VIOLATION: no arrange step, no clear assert
     assert_true(h.current_health < 100)  # VIOLATION: imprecise assertion
 ```
+
+
+## HGF-Web Testing
+
+For HGF-Web projects, required engineering evidence is:
+
+```bash
+npx vitest run
+node scripts/verify.cjs
+npx vite build
+```
+
+`verify.cjs` screenshots under `shots/` count as visual/UI evidence. For engine/factory changes inside `engines/hgf-web/`, also run:
+
+```bash
+node tools/validate-architecture.mjs
+node tools/hgf-sync.mjs --all --check
+node tools/hgf-release.mjs --no-e2e
+```

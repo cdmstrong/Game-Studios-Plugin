@@ -14,6 +14,18 @@
 # Phase gates (/gate-check): verdicts are ADVISORY — they guide the decision
 # but never hard-block advancement. The user always decides whether to proceed.
 
+engines:
+  hgf-web:
+    label: "HGF-Web H5 Engine Lane"
+    command: /setup-engine hgf-web
+    required: false
+    artifact:
+      any:
+        - glob: ".studio/technical-preferences.md"
+          pattern: "Engine: HGF-Web"
+        - glob: "hgf_lock.json"
+    description: "Vite + TypeScript H5 engine lane with templates, domain/runtime rules, and vitest/verify/build gates. Source lives in ${CLAUDE_PLUGIN_ROOT}/engines/hgf-web/."
+
 phases:
 
   concept:
