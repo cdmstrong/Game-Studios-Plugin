@@ -8,3 +8,6 @@ __pycache__/
 
 # Local runtime state (never ships in the plugin)
 production/
+node_modules/
+dist/
+shots/
