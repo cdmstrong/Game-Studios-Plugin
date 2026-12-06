@@ -45,13 +45,3 @@ paths:
 ```
 
 Violations: uppercase filename, uppercase key, no `[system]_[name]` pattern, missing required fields.
-
-
-## HGF-Web Path Mapping
-
-For HGF-Web projects:
-
-- Static config lives in `src/game/data/**`.
-- `game-data.ts` is a barrel export only; do not place concrete values there.
-- `src/game/data/**` is runtime read-only.
-- Data modules must not contain gameplay rule functions; rules belong in `src/game/domain/**`.

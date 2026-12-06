@@ -23,16 +23,6 @@
 
 ---
 
-## 🧩 引擎通道
-
-本插件内置 H5/Web 引擎通道：`engines/hgf-web/`。
-
-- `/setup-engine hgf-web` 配置 Vite + TypeScript + Phaser/Three/React。
-- 模板：`ui_flat`、`three_ui`、`three_wave`、`text_idle`。
-- 工程门禁：`npx vitest run`、`node scripts/verify.cjs`、`npx vite build`。
-- HGF 规则：玩法规则在 `src/game/domain/**`，数值在 `src/game/data/**`，`game-data.ts` 只做聚合导出。
-- 入口见 `engines/hgf-web/README.md`。
-
 ## ✨ 里面有什么
 
 <table>

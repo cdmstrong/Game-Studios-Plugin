@@ -57,26 +57,6 @@ Note: in `solo` mode, director spawns (CD-PHASE-GATE, TD-PHASE-GATE, PR-PHASE-GA
 
 ---
 
-## 2a. HGF-Web Evidence
-
-When `.studio/technical-preferences.md` contains `Engine: HGF-Web`, or the project has `hgf_lock.json`, treat the following as valid engineering evidence in any phase gate:
-
-- `npx vitest run` output
-- `node scripts/verify.cjs` output
-- `npx vite build` output
-- screenshots under `shots/`
-- `node tools/validate-architecture.mjs` output when working inside `engines/hgf-web/`
-- `node tools/hgf-sync.mjs --all --check` and `node tools/hgf-release.mjs --no-e2e` when working inside `engines/hgf-web/`
-
-HGF-Web gate rules:
-
-- Gameplay rules must live in `src/game/domain/**`; page/UI files must not mutate state.
-- Values must live in `src/game/data/**`; `game-data.ts` must be a barrel export only.
-- Every new page/panel must be covered by `scripts/verify.cjs` assertions and screenshots.
-- Browser verification is not replaceable by pure domain tests. A gate may be CONCERNS if verify was not run, but cannot claim full engineering PASS without it.
-
----
-
 ## 2. Phase Gate Definitions
 
 ### Gate: Concept → Systems Design
@@ -90,6 +70,10 @@ HGF-Web gate rules:
 - [ ] Concept prototype exists in `prototypes/` with a REPORT.md showing PROCEED verdict
       (`/prototype [core-mechanic]`) — skipping this means GDDs may be written for an
       idea that hasn't been played. Acceptable if the concept is proven by other means.
+- [ ] Market research brief exists at `design/market-research/market-research-brief-*.md`
+      (`/game-market-research`) with an honest Go/Pivot/No-go conclusion — missing = CONCERNS
+      for commercial projects; skippable for text/trivial games (a skip means no positioning
+      or audience data — surface that risk, do not block).
 
 **Quality Checks:**
 - [ ] Game concept has been reviewed (`/design-review` verdict not MAJOR REVISION NEEDED)
@@ -164,6 +148,7 @@ A depends on B). If any cycle is detected (e.g. A→B→A, or A→B→C→A):
 ### Gate: Pre-Production → Production
 
 **Required Artifacts:**
+- [ ] Visual direction exists at `design/art/visual-direction.md` (run `/game-visual-direction`) — the three unities (protagonist / danger / reward) are named and pass the no-HUD-text still-frame test; palette roles and VFX semantics defined. Missing = CONCERNS; missing AND art-heavy game = FAIL
 - [ ] Vertical slice exists in `prototypes/` with a REPORT.md (run `/vertical-slice`) — **recommended, not blocking**; if absent, surface as CONCERNS
 - [ ] First sprint plan exists in `production/sprints/`
 - [ ] Art bible is complete (all 9 sections) and AD-ART-BIBLE sign-off verdict is recorded in `design/art/art-bible.md`
@@ -199,6 +184,7 @@ A depends on B). If any cycle is detected (e.g. A→B→A, or A→B→C→A):
 - [ ] Manual validation confirms GDDs + architecture + epics are coherent
       (run `/review-all-gdds` and `/architecture-review` if not done recently)
 - [ ] **Core fantasy is delivered** — at least one playtester independently described an experience that matches the Player Fantasy section of the core system GDDs (without being prompted).
+- [ ] Visual design review exists for pre-production scope (`/visual-design-review`) — recommended when the game is art-heavy; a REJECT verdict blocks, CONCERNS is surfaced
 
 **Vertical Slice Validation** (only run these checks if a Vertical Slice was built):
 - [ ] A human has played through the core loop without developer guidance
@@ -249,6 +235,8 @@ A depends on B). If any cycle is detected (e.g. A→B→A, or A→B→C→A):
 ### Gate: Polish → Release
 
 **Required Artifacts:**
+- [ ] Visual design review (polish scope, real screenshots) exists in `design/art/` with verdict APPROVE or CONCERNS-with-plan (`/visual-design-review`) — a REJECT verdict blocks this gate; **no screenshots = review never ran**, do not accept a document-only substitute for an art-heavy game
+- [ ] Game feel tuning doc exists at `design/feel/feel-tuning.md` (`/game-feel-design`) when the game has action/timing mechanics — **recommended, not blocking**; absent = CONCERNS for action games
 - [ ] All features from milestone plan are implemented
 - [ ] Content is complete (all levels, assets, dialogue referenced in design docs exist)
 - [ ] Localization strings are externalized (no hardcoded player-facing text in `src/`)
@@ -271,6 +259,7 @@ A depends on B). If any cycle is detected (e.g. A→B→A, or A→B→C→A):
 - [ ] Localization verified for all target languages
 - [ ] Legal requirements met (EULA, privacy policy, age ratings if applicable)
 - [ ] Build compiles and packages cleanly
+- [ ] Visual review evidence is screenshots of the actual build (not mockups); silhouette and 2-second-recognition tests recorded in the review report
 
 ---
 
@@ -512,6 +501,12 @@ Based on the verdict, suggest specific next steps:
 
 - **No art bible?** → `/art-bible` to create the visual identity specification
 - **Art bible exists but no asset specs?** → `/asset-spec system:[name]` to generate per-asset visual specs and generation prompts from approved GDDs
+- **Specs approved but no pixels?** → `/art-generate` in Production — it uses cloud API routes only, lands files in `assets/art/**`, and updates the manifest. Follow with `/asset-audit` art.
+- **No market validation before committing?** → `/game-market-research` for the evidence-graded brief (per-platform sizing, teardown-backed competitive landscape, positioning).
+- **Need to learn from a specific competitor?** → `/game-teardown` (on demand, any stage) — Desk Research by default, honest evidence boundaries, dual design/confidence scoring.
+- **No visual direction (visuals don't speak gameplay)?** → `/game-visual-direction` to author `design/art/visual-direction.md` (three unities, palette roles, feedback map).
+- **Game runs but feels flat?** → `/game-feel-design` for the six-step tactile pass; it is render-only and never touches rules.
+- **Visuals unclear or unsatisfying in the actual build?** → `/visual-design-review` (polish scope, screenshots mandatory) for the 8-section gate verdict.
 - **No game concept?** → `/brainstorm` to create one
 - **No systems index?** → `/map-systems` to decompose the concept into systems
 - **Missing design docs?** → `/reverse-document` or delegate to `game-designer`

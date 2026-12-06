@@ -181,19 +181,6 @@ If none: flag as **ADVISORY** — "No smoke check report found. Run `/smoke-chec
 "Story Type not declared. Add `Type: [Logic|Integration|Visual/Feel|UI|Config/Data]`
 to the story header to enable test evidence gate enforcement in future stories."
 
-**For HGF-Web projects** (`Engine: HGF-Web` or `hgf_lock.json` exists), add these accepted evidence paths:
-
-- Logic stories: passing `npx vitest run` output covering the domain rule
-- Integration/UI/Visual stories: `node scripts/verify.cjs` output plus matching screenshots in `shots/`
-- Config/Data stories: `node scripts/verify.cjs` output and, when relevant, `npx vite build` output
-- Framework/template changes inside `engines/hgf-web/`: `node tools/validate-architecture.mjs`, `node tools/hgf-sync.mjs --all --check`, and `node tools/hgf-release.mjs --no-e2e`
-
-If Story Type is missing but the project is HGF-Web, infer from the touched paths:
-- `src/game/domain/**` or `tests/unit/**` → Logic
-- `src/game/data/**` → Config/Data
-- `src/ui/**`, `src/game/pages/**`, `scripts/verify.cjs` → UI/Integration
-- `src/game/scene/**` or visual changes → Visual/Feel
-
 Any BLOCKING test evidence gap prevents the COMPLETE verdict in Phase 6.
 
 ---

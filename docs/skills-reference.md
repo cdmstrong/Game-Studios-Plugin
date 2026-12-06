@@ -1,6 +1,6 @@
 # Available Skills (Slash Commands)
 
-73 slash commands organized by phase. Type `/` in Claude Code to access any of them.
+83 slash commands organized by phase (81 before this research upgrade; game-market-research + game-teardown added). Type `/` in Claude Code to access any of them.
 
 ## Onboarding & Navigation
 
@@ -23,12 +23,23 @@
 | `/review-all-gdds` | Cross-GDD consistency and game design holism review across all design docs |
 | `/propagate-design-change` | When a GDD is revised, find affected ADRs and produce an impact report |
 
+## Research & Analysis
+
+| Command | Purpose |
+|---------|---------|
+| `/game-market-research` | Evidence-graded market validation: per-platform sizing (Steam/TapTap/233/H5), teardown-backed competitor map, positioning; refresh mode for Production |
+| `/game-teardown` | On-demand deep teardown of any game (8 modes: core-loop, experience, art-narrative, business, competitive, postmortem…) — Desk Research by default, dual design/confidence scoring |
+
 ## Art & Assets
 
 | Command | Purpose |
 |---------|---------|
 | `/art-bible` | Guided, section-by-section Art Bible authoring — creates visual identity spec before asset production begins |
 | `/asset-spec` | Generate per-asset visual specifications and AI generation prompts from GDDs, level docs, or character profiles |
+| `/game-visual-direction` | Author the visual direction doc — three unities, palette roles, feedback map, VFX language (THE core visual-design step) |
+| `/art-generate` | Turn approved specs into real images via cloud API routes; updates manifest |
+| `/game-feel-design` | Six-step tactile pass on a working build; render-only, never corrupts mechanics |
+| `/visual-design-review` | Traditional art quality gate: clarity / satisfaction / style / hierarchy / VFX semantics, with screenshots |
 | `/asset-audit` | Audit assets for naming conventions, file size budgets, and pipeline compliance |
 
 ## UX & Interface Design

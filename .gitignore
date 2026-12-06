@@ -8,6 +8,8 @@ __pycache__/
 
 # Local runtime state (never ships in the plugin)
 production/
+
+# HGF-Web engine: build artifacts (engine root + templates)
 node_modules/
 dist/
 shots/

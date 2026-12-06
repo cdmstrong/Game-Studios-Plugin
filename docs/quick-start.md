@@ -82,6 +82,8 @@ Ask yourself: "What department would handle this in a real studio?"
 | `/setup-engine` | Configure engine + version, populate reference docs |
 | `/adopt` | Brownfield audit and migration plan for existing projects |
 | `/brainstorm` | Guided game concept ideation from scratch |
+| `/game-market-research` | Validate the market before committing — per-platform sizing, competitor map, positioning |
+| `/game-teardown` | Deep teardown of any game (any stage, on demand) — evidence-graded, never fakes hands-on play |
 | `/map-systems` | Decompose concept into systems, map dependencies, guide per-system GDDs |
 | `/design-system` | Guided, section-by-section GDD authoring for a single game system |
 | `/quick-design` | Lightweight spec for small changes — tuning, tweaks, minor additions |
@@ -89,6 +91,10 @@ Ask yourself: "What department would handle this in a real studio?"
 | `/propagate-design-change` | Find ADRs and stories affected by a GDD change |
 | `/art-bible` | Guided, section-by-section Art Bible authoring — creates visual identity spec before asset production |
 | `/asset-spec` | Generate per-asset visual specifications and AI generation prompts from GDDs or character profiles |
+| `/game-visual-direction` | Author the visual direction doc (how visuals communicate play state) before asset specs |
+| `/art-generate` | Production step: turn approved specs into image files via cloud API routes, update asset manifest |
+| `/game-feel-design` | Make a working game feel good — feedback vocabulary, render-only polish |
+| `/visual-design-review` | Quality gate: clarity/satisfaction/style audit with real screenshots |
 | `/ux-design` | Author UX specs (screen/flow, HUD, interaction patterns) |
 | `/ux-review` | Validate UX specs for accessibility and GDD alignment |
 | `/create-architecture` | Master architecture document for the game |

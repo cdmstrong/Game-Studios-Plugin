@@ -75,24 +75,33 @@ Glob `design/ux/*.md` and note which screens already have specs. For screens tha
 will link to or from the current screen, read their navigation/flow sections to
 find the entry and exit points this spec must match.
 
-### 2e: Interaction Pattern Library
+### 2e: Visual Direction (if present)
+
+Check for `design/art/visual-direction.md`. If found, read the palette roles,
+composition and readability rules, and feedback tables: the screen's layout
+hierarchy and feedback choices must align with them — the most important
+information on screen should be the visual-direction's protagonist or its
+UI equivalent. If missing, note the gap and recommend
+`/game-visual-direction` after `/art-bible`; do not block on it.
+
+### 2f: Interaction Pattern Library
 
 If `design/ux/interaction-patterns.md` exists, read the pattern catalog index
 (the list of pattern names and their one-line descriptions). Do not read full
 pattern details — just the catalog. This tells you which patterns already exist
 so you can reference them rather than reinvent them.
 
-### 2f: Art Bible
+### 2g: Art Bible
 
 Check for `design/art/art-bible.md`. If found, read the visual direction
 section. UX layout must align with the aesthetic commitments already made.
 
-### 2g: Accessibility Requirements
+### 2h: Accessibility Requirements
 
 Check for `design/accessibility-requirements.md`. If found, read it. The spec
 must satisfy the accessibility tier committed to there.
 
-### 2h: Input Method (from Project Config)
+### 2i: Input Method (from Project Config)
 
 Read `.studio/technical-preferences.md` and extract the `## Input & Platform`
 section. Store these values for use throughout the skill — they drive the
@@ -113,7 +122,7 @@ If the section is unconfigured (`[TO BE CONFIGURED]`), ask once:
 Store the answer for the rest of this session. Do **not** ask again per section
 or per screen.
 
-### 2i: Present Context Summary
+### 2j: Present Context Summary
 
 Before any design work, present a brief summary to the user:
 

@@ -25,8 +25,6 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const TEMPLATES = path.join(ROOT, 'templates');
 const FRAMEWORK = path.join(ROOT, 'framework', 'hgf');
 const VERSION_FILE = path.join(FRAMEWORK, 'HGF_VERSION.txt');
-const CCGS_DIR = path.join(ROOT, 'ccgs');
-const CCGS_SYNC = path.join(ROOT, 'tools', 'ccgs-sync.mjs');
 
 /** 每个模板的元信息：决定生成哪些文件、AGENTS.md 写什么 */
 const TEMPLATE_META = {
@@ -93,7 +91,7 @@ const TEMPLATE_META = {
 const SKIP = new Set(['node_modules', 'dist', 'shots', '.git', '.DS_Store', 'package-lock.json', 'hgf_lock.json']);
 
 function parseArgs(argv) {
-    const args = { template: 'ui_flat', out: null, name: null, git: true, ccgs: false, profile: null };
+    const args = { template: 'ui_flat', out: null, name: null, git: true };
     for (let i = 0; i < argv.length; i += 1) {
         const key = argv[i];
         const next = argv[i + 1];
@@ -108,11 +106,6 @@ function parseArgs(argv) {
             i += 1;
         } else if (key === '--no-git') {
             args.git = false;
-        } else if (key === '--ccgs') {
-            args.ccgs = true;
-        } else if (key === '--profile') {
-            args.profile = next;
-            i += 1;
         }
     }
     return args;
@@ -223,15 +216,15 @@ function buildAgents(meta, name, version, templateId) {
         '',
         '## 先读什么',
         '',
-        `- 工厂里的 \`docs/00-框架方案.md\`：分层与形态判断`,
-        `- 工厂里的 \`docs/${meta.doc}.md\`：这个模板的实测结论`,
+        `- plugin 内 \`engines/hgf-web/docs/00-框架方案.md\`：分层与形态判断`,
+        `- plugin 内 \`engines/hgf-web/docs/${meta.doc}.md\`：这个模板的实测结论`,
         '- 本文件：你只该改哪几个文件',
         '',
         '## 一个游戏只改这几处',
         '',
         '| 位置 | 管什么 |',
         '|---|---|',
-        `| \`src/game/data/**\`（\`game-data.ts\` 为聚合入口） | ${meta.domainDesc} |`,
+        `| \`src/game/data/game-data.ts\` | ${meta.domainDesc} |`,
         `| \`${meta.stateFile}\` | 玩法规则、\`do_*\`、存档字段 |`,
     ];
 
@@ -248,11 +241,10 @@ function buildAgents(meta, name, version, templateId) {
     lines.push('2. **UI 不改状态**：只 `dispatch(command)`，状态变了由框架同步。');
     lines.push('3. **数字走 `formatNumber()`**，不自己拼万/亿。');
     lines.push('4. **颜色字号只从主题出**（`theme/tokens.ts` 或 Tailwind `@theme`），不写字面色值。');
-    lines.push('5. **不改 `src/framework/hgf/`**。要改 → 回工厂改 → `tools/hgf-sync.mjs <本项目>`。');
+    lines.push('5. **不改 `src/framework/hgf/`**。要改 → 回 plugin 的 `engines/hgf-web/` 改 → `tools/hgf-sync.mjs <本项目>`。');
     lines.push('6. **存档加字段不用迁移**；改字段名/语义必须写迁移并升 `VERSION`。');
-    lines.push('7. **`src/game/data/**` 运行时只读**；`game-data.ts` 只做聚合导出，不许在规则代码里改数据模块。');
-    lines.push('8. **多语言走 i18n 包装**：中文原文作 key，新增文案补 `src/game/i18n-dict.ts`，数字走 `fmt()`。');
-    lines.push('9. **改完跑测试**：`npx vitest run` + 下面的 verify，红了不许提交。');
+    lines.push('7. **多语言走 i18n 包装**：中文原文作 key，新增文案补 `src/game/i18n-dict.ts`，数字走 `fmt()`。');
+    lines.push('8. **改完跑测试**：`npx vitest run` + 下面的 verify，红了不许提交。');
     lines.push('');
     lines.push('## 每次改完跑什么');
     lines.push('');
@@ -265,7 +257,7 @@ function buildAgents(meta, name, version, templateId) {
     lines.push('## 同步框架');
     lines.push('');
     lines.push('```bash');
-    lines.push('# 在工厂里执行');
+    lines.push('# 在 plugin 的 engines/hgf-web/ 里执行');
     lines.push(`node tools/hgf-sync.mjs ${path.relative(ROOT, '.') === '' ? '' : ''}<本项目路径> --check   # 只看有没有漂移`);
     lines.push(`node tools/hgf-sync.mjs <本项目路径>                    # 覆盖到最新框架`);
     lines.push('```');
@@ -352,18 +344,6 @@ async function main() {
     await writeFile(path.join(outDir, 'AGENTS.md'), buildAgents(meta, args.name, version, args.template), 'utf8');
     console.log('  AGENTS.md 已生成');
 
-    // 5.5 可选：把 CCGS 开发框架安装到新项目根目录
-    if (args.ccgs) {
-        if (!existsSync(path.join(CCGS_DIR, '.git'))) {
-            console.error('  CCGS submodule 未初始化，无法安装。请先运行 git submodule update --init --recursive');
-            process.exit(2);
-        }
-        const ccgsArgs = [CCGS_SYNC, outDir];
-        if (args.profile) ccgsArgs.push('--profile', args.profile);
-        await execFileAsync(process.execPath, ccgsArgs, { cwd: ROOT, stdio: 'inherit' });
-        console.log('  CCGS 已安装到项目根目录');
-    }
-
     // 6. git init
     if (args.git) {
         try {
@@ -380,9 +360,6 @@ async function main() {
         }
     }
 
-    if (args.ccgs) {
-        console.log('  CCGS 已安装；版本锁定在 docs/framework-lock.json');
-    }
     console.log('');
     console.log('下一步：');
     console.log(`  cd ${path.relative(process.cwd(), outDir)}`);

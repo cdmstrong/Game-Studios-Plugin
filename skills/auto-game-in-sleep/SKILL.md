@@ -172,10 +172,15 @@ lenient default.
     the art sub-flow until vision is available.
     No external image model required;
     the game ships with real (vector-derived) art, not placeholders.
-  - `generate` — run each spec's prompt through an image-generation tool/MCP
-    instead of drawing SVG, then `/asset-audit` and advance the manifest to
-    `Done`. Use this when a real image model is wired in and you want
-    model-produced art over vector art.
+  - `generate` — run each spec's prompt through `/art-generate`, the single
+    Production art bridge: it uses cloud API routes only (`generate2dmedia`
+    `route_media.py`, `gpt-image-2` API mode, or a host-native cloud image
+    tool), never local ComfyUI. It lands files in `assets/art/**`, updates
+    `design/assets/asset-manifest.md` and writes `generation-report-*.md`;
+    follow with `/asset-audit` and advance the manifest to `Done`. Use this
+    when a cloud image model is configured and you want model-produced art
+    over vector art. Late additions use the same `/art-generate` route —
+    never a separate ad-hoc path.
 - **VISION = auto|native|mcp** — how the run sees images. Do not let the model guess. The value here is the authority; there is no "if it has vision" self-test.
   - `auto` (default) — probe once at startup: try native image read first (direct `Read` of image files / captured frames); if unavailable, try the vision MCP. If neither exists, this is a **blocking** error — log `blocked` and stop the art/playtest sub-flow; do not degrade silently.
   - `native` — force direct image read. If the host cannot read images, log `blocked` as a hard error; do not silently skip visual checks.
@@ -439,6 +444,7 @@ follow its process, with interactive pauses suspended per rule 1.
    **Passing an engine argument skips `/setup-engine`'s guided questions, so this run must supply those answers explicitly** — `TARGET_PLATFORMS` (platform), `DIMENSION` (2D/3D/both), `DEV_LANGUAGE`, `PHYSICS_BACKEND`, `PRIMARY_INPUT`, `TOUCH_SUPPORT` and `PERF_BUDGET` — and let `/setup-engine` derive gamepad support from the platform with its own mapping table.
    Acceptance: `technical-preferences.md` names a real engine, records **all** of the above plus a concrete `Rendering` and `Physics` entry, and the local build boots. **A `[TO BE CONFIGURED]` left in Engine & Language or Input & Platform is a failure of this step** — nothing later in the pipeline will fill it. Font packaging for a browser build is **not** verified here; that belongs to `/web-export`.
 2. Concept document exists (done in bootstrap, or `/brainstorm` for an existing vague project) → `design/gdd/game-concept.md`
+2b. `/game-market-research` (Desk Research only — the unattended run never fabricates playtime data; journal the verdict) → `design/market-research/market-research-brief-*.md`. Skip only for text-only/trivial games — journal the skip. A No-go/Pivot verdict is a **design input for the next step**, not a pipeline stop: adjust the concept's positioning or pillars and record the adjustment.
 3. `/design-review design/gdd/game-concept.md` → fix issues it can fix itself; log anything arguable
 4. `/art-bible` → `design/art/art-bible.md`
 5. `/map-systems` → `design/gdd/systems-index.md`
@@ -457,7 +463,8 @@ follow its process, with interactive pauses suspended per rule 1.
 14. Accessibility requirements committed → `design/accessibility-requirements.md`
 
 **Pre-Production**
-15. `/asset-spec` inventory + per-asset specs → `design/assets/entity-inventory.md`, `asset-manifest.md` (skip if visually trivial — journal the skip)
+15. `/game-visual-direction` → `design/art/visual-direction.md` (skip only if the game is text-only or purely non-visual — journal the skip). The three unities, palette roles and feedback map feed steps 15b and 16.
+15b. `/asset-spec` inventory + per-asset specs → `design/assets/entity-inventory.md`, `asset-manifest.md` (skip if visually trivial — journal the skip); Generation Prompts inherit the palette roles and VFX semantics from step 15
     **Pipeline addition to this step:** beyond what `/asset-spec` produces on its
     own, **this run also writes each visual asset's generation prompt as its own
     file**, `<basename>.prompt.md`, in the directory where that asset's art will
@@ -478,6 +485,7 @@ follow its process, with interactive pauses suspended per rule 1.
     of the **opening batch**, not a closed contract — later steps are expected
     to extend it (see the empowerment clause under Asset production).
 17. `/ux-review` → issues fixed
+17b. `/visual-design-review` (pre-production scope: documents, wireframes, concept stills; journal verdict; a REJECT forces a fix loop on the named sections before `/create-epics`)
 
     **Asset production** (driven by `ART_METHOD`) — runs **after `/ux-review`**,
     so the opening batch is built last among the pre-production art steps: it
@@ -537,9 +545,9 @@ follow its process, with interactive pauses suspended per rule 1.
          vision MCP, `auto` probes native first then MCP). **Iterate the SVG**
          until it matches the spec. If vision is unavailable, do not skip —
          log `blocked` and stop this asset’s sub-flow.
-    - `generate` — run each spec's prompt through an image-generation tool/MCP,
-      write the result into `assets/`, then `/asset-audit` and advance the
-      manifest to `Done`.
+    - `generate` — invoke `/art-generate` for the new asset (same bridge as the
+      opening batch): prompt → generation route → `assets/art/**` + manifest
+      update, then `/asset-audit` and advance the manifest to `Done`.
 
 18. Prototype: only if the core mechanic is genuinely high-risk (journal the decision either way)
 19. `/create-epics layer: foundation`, then `layer: core` (+ feature layers) → `production/epics/*/EPIC.md`
@@ -558,6 +566,8 @@ follow its process, with interactive pauses suspended per rule 1.
     and if the full tier needs more sprints, plan and run them (rule 4)
 
 **Polish**
+25a. `/game-market-research refresh` (skip if a market brief exists and was reviewed within the last 60 days — journal the skip): re-check the competitive landscape for new entrants and major competitor updates; produce a diff against the last brief and record market-driven improvement candidates in the morning report. Desk Research only — the unattended run never fabricates playtime data.
+25b. `/game-feel-design` pass on the running build (skip only for turn-based/text games with no timing feel — journal the skip); render-only, results for seeded players must be identical before/after.
 26. `/perf-profile`, `/balance-check`, `/asset-audit` → fixes applied
     **Pipeline addition to this step — art completeness.** `/asset-audit` does
     not check this by itself, so verify it here: every **visual** asset in the
@@ -577,6 +587,7 @@ follow its process, with interactive pauses suspended per rule 1.
     playtest report on file. A session without full-system coverage plus all
     endings is NOT a pass. See Test Loop checkpoint C for the bar.
 28. `/team-polish` → coordinated polish pass
+28b. `/visual-design-review` (polish scope — with the frame captures already on file from playtest step 27; a REJECT verdict loops back to the named fixes, journal the outcome)
 29. **Adversarial review loop** — independent scored review that drives the
     game to a quality bar (see [The Adversarial Review Loop](#the-adversarial-review-loop)).
     Gated by `REVIEW_MODE`: `solo` skips it; `lean` runs it once here; `full`

@@ -30,13 +30,3 @@ var speed: float = stats_resource.movement_speed * delta
 var damage: float = 25.0   # VIOLATION: hardcoded gameplay value
 var speed: float = 5.0      # VIOLATION: not from config, not using delta
 ```
-
-
-## HGF-Web Path Mapping
-
-For HGF-Web projects (`Engine: HGF-Web` or `hgf_lock.json` exists):
-
-- Gameplay rules live in `src/game/domain/**`; UI/pages must not mutate domain state.
-- Values live in `src/game/data/**`; `game-data.ts` is a barrel export only.
-- UI/pages communicate by `runtime.dispatch(command)` and read `runtime.getSnapshot()`.
-- Tests are `npx vitest run` plus browser verification via `node scripts/verify.cjs`.

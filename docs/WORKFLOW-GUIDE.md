@@ -3,7 +3,7 @@
 > **How to go from zero to a shipped game using the Agent Architecture.**
 >
 > This guide walks you through every phase of game development using the
-> 49-agent system, 73 slash commands, and 12 automated hooks. It assumes you
+> 53-agent system, 81 slash commands (78 skills before this upgrade), and 12 automated hooks. It assumes you
 > have Claude Code installed and are working from the project root.
 >
 > The pipeline has 7 phases. Each phase has a formal gate (`/gate-check`)
@@ -1440,6 +1440,8 @@ conflicts go to `producer`.
 | Command | Purpose | Phase |
 |---------|---------|-------|
 | `/brainstorm` | Collaborative ideation with MDA analysis | 1 |
+| `/game-market-research` | Evidence-graded market validation (per-platform models) | 1 |
+| `/game-teardown` | On-demand game teardown, 8 analysis modes | any |
 | `/map-systems` | Decompose concept into systems index | 1-2 |
 | `/design-system` | Guided section-by-section GDD authoring | 2 |
 | `/quick-design` | Lightweight spec for small changes | 2+ |
@@ -1484,6 +1486,10 @@ conflicts go to `producer`.
 | `/balance-check` | Game balance formula analysis | 5-6 |
 | `/asset-audit` | Asset naming, format, size verification | 6 |
 | `/asset-spec` | Per-asset visual specs and AI generation prompts | 5-6 |
+| `/game-visual-direction` | Author visual direction (unities, palette roles, feedback map) | 4 |
+| `/art-generate` | Generate real art from approved specs via cloud API routes, update manifest | 5+ |
+| `/game-feel-design` | Tactile pass on a working build (register, feedback vocabulary) | 5-6 |
+| `/visual-design-review` | 8-section visual quality gate; screenshots in polish scope | 4, 6 |
 | `/content-audit` | GDD-specified content vs. implemented | 5 |
 | `/consistency-check` | Cross-GDD entity and formula inconsistency scan | 2+ |
 | `/scope-check` | Scope creep detection | 5 |

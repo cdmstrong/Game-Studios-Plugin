@@ -14,18 +14,6 @@
 # Phase gates (/gate-check): verdicts are ADVISORY — they guide the decision
 # but never hard-block advancement. The user always decides whether to proceed.
 
-engines:
-  hgf-web:
-    label: "HGF-Web H5 Engine Lane"
-    command: /setup-engine hgf-web
-    required: false
-    artifact:
-      any:
-        - glob: ".studio/technical-preferences.md"
-          pattern: "Engine: HGF-Web"
-        - glob: "hgf_lock.json"
-    description: "Vite + TypeScript H5 engine lane with templates, domain/runtime rules, and vitest/verify/build gates. Source lives in ${CLAUDE_PLUGIN_ROOT}/engines/hgf-web/."
-
 phases:
 
   concept:
@@ -38,6 +26,14 @@ phases:
         command: /brainstorm
         required: false
         description: "Explore the game concept using MDA, verb-first, and player psychology frameworks"
+
+      - id: market-research
+        name: "Market Research"
+        command: /game-market-research
+        required: false
+        artifact:
+          glob: "design/market-research/market-research-brief-*.md"
+        description: "Evidence-graded market validation before committing: genre analysis, three-tier competitive landscape with /game-teardown deep-dives, per-platform market sizing (Steam/TapTap/233/H5/mobile data models — never cross-platform transplants), audience profiling, trends, positioning. Optional (skip for text/trivial games — journal the skip); re-run during Production/Polish as a market refresh."
 
       - id: engine-setup
         name: "Engine Setup"
@@ -162,9 +158,17 @@ phases:
 
   pre-production:
     label: "Pre-Production"
-    description: "Visual entity inventory, UX specs, asset specs, prototype the core mechanic, define stories, validate fun"
+    description: "Visual direction, visual entity inventory, UX specs, asset specs, prototype the core mechanic, define stories, validate fun"
     next_phase: production
     steps:
+      - id: visual-direction
+        name: "Visual Direction"
+        command: /game-visual-direction
+        required: true
+        artifact:
+          glob: "design/art/visual-direction.md"
+        description: "THE core visual-design step: author how the visuals communicate play state — the three unities (one protagonist / one danger / one reward), palette with gameplay roles, mechanics-to-visual feedback map, composition and readability rules, VFX language, anti-AI-generic measures. Builds on the art bible (identity) and feeds /asset-spec prompts, /ux-design hierarchy, /game-feel-design register, /visual-design-review. Run after /art-bible, before /asset-spec and /ux-design. Retrofit mode audits an existing file without restarting."
+
       - id: entity-inventory
         name: "Visual Entity & Screen Inventory"
         command: /asset-spec
@@ -180,7 +184,7 @@ phases:
         repeatable: true
         artifact:
           glob: "design/assets/asset-manifest.md"
-        description: "Generate per-asset visual specifications and AI generation prompts. Run once per entity, system, level, or character. If no source doc exists, /asset-spec interviews you inline — no narrative document required."
+        description: "Generate per-asset visual specifications and AI generation prompts. Run once per entity, system, level, or character. If no source doc exists, /asset-spec interviews you inline — no narrative document required. Specs are inputs only; actual pixels are produced later by /art-generate in Production. Generation Prompts inherit palette roles and shape semantics from visual-direction.md."
 
       - id: ux-design
         name: "UX Specs (key screens)"
@@ -190,13 +194,22 @@ phases:
         artifact:
           glob: "design/ux/*.md"
           min_count: 3
-        description: "Author UX specs for the screens identified in the entity inventory (or GDDs if no inventory). Minimum required: main menu, core gameplay HUD, pause menu. Add more screens as the inventory identifies them. Reads input method and platform from technical-preferences.md."
+        description: "Author UX specs for the screens identified in the entity inventory (or GDDs if no inventory). Minimum required: main menu, core gameplay HUD, pause menu. Add more screens as the inventory identifies them. Reads input method and platform from technical-preferences.md. Layout and feedback tables align with visual-direction.md."
 
       - id: ux-review
         name: "UX Review"
         command: /ux-review
         required: true
         description: "Validate all key screen UX specs for GDD alignment and accessibility tier compliance. Run before creating epics."
+
+      - id: visual-design-review
+        name: "Visual Design Review"
+        command: /visual-design-review
+        required: false
+        repeatable: true
+        artifact:
+          glob: "design/art/visual-design-review-*.md"
+        description: "Traditional art quality gate: 8-section audit — clarity (what happened / where to go / where am I), satisfaction (immediate distinct feedback), style coherence, visual hierarchy, concept/environment, VFX semantics, audio-visual coordination, UI/UX layering — with silhouette and 2-second-recognition tests. Pre-production scope reviews documents/wireframes; polish scope requires real screenshots of the running build. Verdict APPROVE/CONCERNS/REJECT. Re-run per screen or system."
 
       - id: prototype
         name: "Prototype"
@@ -273,6 +286,15 @@ phases:
         required: false
         description: "Validate a story is implementation-ready before a developer picks it up"
 
+      - id: art-generate
+        name: "Generate Art Assets"
+        command: /art-generate
+        required: false
+        repeatable: true
+        artifact:
+          note: "Check assets/art/** and design/assets/generation-report-*.md — run after /asset-spec approves specs; single cloud-API art bridge"
+        description: "THE art production step: turn approved asset specs into real image files through /art-generate only, using cloud APIs (generate2dmedia route_media.py / gpt-image-2 API) or a host-native cloud image tool; no local ComfyUI. Updates asset-manifest.md. Run again for late art additions — never invent a separate art path."
+
       - id: implement
         name: "Implement Stories"
         command: /dev-story
@@ -302,6 +324,13 @@ phases:
         required: false
         repeatable: true
         description: "Generate a QA test plan per epic or sprint. Run /qa-plan [epic-slug]. Produces test cases for /smoke-check, /regression-suite, and /test-evidence-review."
+
+      - id: market-refresh
+        name: "Market Refresh"
+        command: /game-market-research
+        required: false
+        repeatable: true
+        description: "Re-run market research during Production when competitors update or the market shifts (argument: refresh). Produces a diff against the last brief — what changed, impact on positioning/pricing/window — feeding /quick-design or the backlog. Not a gate; a standing capability."
 
       - id: bug-report
         name: "Bug Report / Triage"
@@ -341,9 +370,27 @@ phases:
 
   polish:
     label: "Polish"
-    description: "Performance, balance, playtesting, bug fixing"
+    description: "Game feel, visual review, performance, balance, playtesting, bug fixing"
     next_phase: release
     steps:
+      - id: game-feel-design
+        name: "Game Feel Design"
+        command: /game-feel-design
+        required: false
+        repeatable: true
+        artifact:
+          glob: "design/feel/feel-tuning.md"
+        description: "Six-step tactile pass on a working build: baseline weak moments, expressive register, event-to-feedback vocabulary (danger/reward/state/near-miss/failure-cause kept distinct), render-only implementation rules, impact-per-effort application order, in-play validation (seeded-player results identical before/after). Reusable per system. Also valid during Production after a system first runs."
+
+      - id: visual-review-polish
+        name: "Visual Design Review (screenshots)"
+        command: /visual-design-review
+        required: true
+        repeatable: true
+        artifact:
+          glob: "design/art/visual-design-review-*.md"
+        description: "The polish-scope run of the visual quality gate: audits clarity, satisfaction, style, hierarchy, VFX semantics, audio-visual coordination, and UI/UX layering against real screenshots of the running build — silhouette and 2-second-recognition tests included. No screenshots = blocked review, never a silent pass. Run after /art-generate and /game-feel-design."
+
       - id: perf-profile
         name: "Performance Profile"
         command: /perf-profile

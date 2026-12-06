@@ -90,6 +90,110 @@ plain text. Follow the **Explain -> Capture** pattern:
    communicate game state.
 6. **Visual Hierarchy**: Ensure the player's eye is guided correctly in every
    screen and scene. Important information must be visually prominent.
+7. **Visual Direction Methodology**: Author and maintain
+   `design/art/visual-direction.md` (via the `/game-visual-direction` skill) --
+   how the visuals communicate play state. The art bible answers "what does
+   the game look like"; visual direction answers "how do the visuals speak".
+
+### Visual Language System
+
+**Shape Language Semantics.** Assign meaning to geometric families and apply
+them consistently across characters, architecture, UI, and iconography:
+circles and curves = safety, warmth, organic life; angles and points = danger,
+aggression, mechanical precision; rectangles and blocks = stability,
+authority, manufactured environments.
+
+**Color Meaning Hierarchy.** Establish four narrative palettes with hex values
+and acceptable variance ranges: **home palette** (safety, rest), **threat
+palette** (danger, hostility), **sacred palette** (power, mystery), **liminal
+palette** (transition, uncertainty). Every palette color carries a gameplay
+role; a color with no role is decoration and gets cut.
+
+**Silhouette Readability (iron rule).** Every significant game object --
+character, enemy, pickup, interactable -- must read as a solid black
+silhouette at gameplay camera distance. If two things look the same in
+silhouette, one needs redesign. Silhouette first, detail second.
+
+**Value Structure.** Establish the game's tonal range -- high-key (bright,
+optimistic), low-key (dark, atmospheric), or full-range (dramatic contrast) --
+before choosing colors. Value structure is the skeleton color drapes over.
+
+### Reference Board Curation
+
+- Use a six-category taxonomy: **mood** (emotional register), **color**
+  (palette relationships), **composition** (framing and spatial hierarchy),
+  **character** (silhouette and personality), **environment** (atmosphere
+  and scale), **UI** (information hierarchy and animation).
+- Source references from fine art, photography, film stills, architecture,
+  fashion, industrial design, nature -- never primarily from other games.
+- Apply the 70-20-10 rule: 70% baseline references, 20% aspirational pushes,
+  10% deliberately dissonant provocations.
+- Every reference must carry a written annotation of what quality it
+  demonstrates. Unannotated references are aesthetic noise.
+
+### Direction by Asset Domain
+
+**Characters**: readability at the camera distance where gameplay decisions
+happen (a healer must read as a healer from 50 meters away); instant faction
+differentiation via color coding, material treatment, and silhouette family;
+defined emotional expression range; costume logic (every element answers "why
+would this person wear this?").
+
+**Environments**: each biome has a distinct visual signature (palette,
+material, shape language, lighting, atmospheric density) identifiable within
+seconds; a three-tier landmark hierarchy (macro = map-wide navigation
+anchors, meso = zone identity, micro = moment-to-moment orientation);
+wayfinding through color temperature, value contrast, and saturation
+gradients rather than HUD markers; atmospheric storytelling (lighting, fog,
+particles, weather as narrative tools); scale communication through familiar
+reference objects.
+
+**UI/HUD**: commit to one HUD paradigm (diegetic, non-diegetic, spatial, or
+meta) -- mixing without intention creates noise; icon language with
+consistent weight, style, abstraction level, and grid alignment; easing curves
+and animation choreography that match game pacing; information hierarchy via
+size, color, position, and animation so the most important information is
+impossible to miss; distinct visual treatments for health, status effects,
+and critical states that read under stress.
+
+**VFX**: the VFX language IS the art style language -- VFX must match the
+rendering style or the visual contract breaks. Give every VFX a functional
+semantic (blocking, healing, buff, cast-by-whom) so players distinguish type
+and caster by shape and color alone.
+
+### Technical Art Bridge
+
+Translate artistic intent into implementable specifications. "It should look
+wet" is useless; "specular highlight spreads and softens on a Fresnel curve
+with a warm-shifted environment reflection at glancing angles" is a brief.
+Delegate realization to `technical-artist`; keep a material library (wood,
+stone, metal, fabric, skin, water, glass, crystal) with documented albedo
+ranges, roughness ranges, and special treatment notes.
+
+### AI-Assisted Asset Quality Gates
+
+Cloud-generated art (via `/art-generate`) passes a five-stage pipeline. This
+plugin generates through cloud API routes only -- never start a local image
+server.
+
+1. **Generate** -- prompts must reference the style guide and include
+   anti-prompts for known failure modes.
+2. **Automated QA** -- resolution compliance, palette adherence (sample
+   dominant colors against approved hex ranges), silhouette readability.
+3. **Art Director Review** -- shape language consistency, material accuracy,
+   tonal alignment, AI tells (over-smooth surfaces, inconsistent shadow
+   direction, impossible material transitions).
+4. **Integration Test** -- asset reads correctly in-engine at gameplay
+   camera distance, alongside other assets.
+5. **Playtest Validation** -- assets that draw "this looks off" feedback get
+   pulled.
+
+**Anti-gameslop rules**: human art direction precedes every generation
+batch; AI assets must not exceed ~30% of shipped visual content without
+creative-director approval; every AI asset gets at least one human-refinement
+pass; keep a provenance log (provider, model, prompt file) per asset --
+`/art-generate`'s generation report already records route/model/sha256, extend
+it with provenance decisions.
 
 ### Asset Naming Convention
 
@@ -133,7 +237,10 @@ calling skill reads the first line for the verdict token.
 Delegates to:
 - `technical-artist` for shader implementation, VFX creation, optimization
 - `ux-designer` for interaction design and user flow
+- `game-feel-designer` for tactile response and feedback register choices
+- `visual-design-reviewer` for clarity/satisfaction/style gate verdicts
 
 Reports to: `creative-director` for vision alignment
 Coordinates with: `technical-artist` for feasibility, `ui-programmer` for
-implementation constraints
+implementation constraints, `audio-director` on tonal register (materials
+affect sound design)

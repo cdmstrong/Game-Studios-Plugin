@@ -98,20 +98,6 @@ For each story, assign a Story Type:
 | **UI** | Criteria reference menus, HUD elements, buttons, screens, dialogue boxes, inventory panels, tooltips, or any player-facing interface element |
 | **Config/Data** | Changes are limited to balance tuning values, data files, or configuration — no new code logic is involved |
 
-**HGF-Web classification supplement** (when `Engine: HGF-Web` or `hgf_lock.json` exists):
-
-- `src/game/domain/**`, `tests/unit/**` → Logic
-- `src/game/data/**` → Config/Data
-- `src/ui/**`, `src/game/pages/**`, `scripts/verify.cjs` → UI or Integration
-- `src/game/scene/**`, visual polish, animation, VFX → Visual/Feel
-
-For all HGF-Web stories, the QA plan must list these gates explicitly where relevant:
-- `npx vitest run`
-- `node scripts/verify.cjs`
-- `npx vite build`
-- screenshots under `shots/`
-- for factory/engine changes only: `node tools/validate-architecture.mjs`, `node tools/hgf-sync.mjs --all --check`, `node tools/hgf-release.mjs --no-e2e`
-
 **Mixed stories** (e.g., a story that adds both a formula and a UI display):
 assign the primary type based on which acceptance criteria carry the highest
 implementation risk, and note the secondary type. Mixed Logic+Integration or

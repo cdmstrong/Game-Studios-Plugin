@@ -63,12 +63,6 @@ require), so behavior is identical on every host and every run.
      re-probes; if it is still down (or Blender is not installed at all), tell
      the user that if they need Blender they should follow
      https://www.blender.org/lab/mcp-server/ (Blender 5.1+, add-on + MCP server).
-   - **ComfyUI** — discovers the install (`COMFYUI_HOME` → Desktop registry →
-     shallow scan, same order as the comfyui-headless skills), then checks
-     which of the expected Qwen-Image-2.1 and Pixal3D/TRELLIS.2 weight files
-     are actually registered (server API on port 8188 when running, otherwise
-     the registered model roots). image21 needs one file per type; pixal3d
-     needs all 8.
    - **Open Design** (Windows only) — locates the desktop app (registry
      `InstallLocation`) and reports whether its sidecar pipe is live. The
      plugin's `open-design-windows` MCP server resolves everything at runtime
