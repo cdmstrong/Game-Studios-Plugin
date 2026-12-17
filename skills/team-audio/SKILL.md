@@ -20,8 +20,7 @@ The user must approve before moving to the next step.
 ## Phase 0: Resolve Review Mode
 
 1. If `--review [mode]` was passed as an argument, use that mode.
-2. Else read `production/review-mode.txt` — use whatever is written there.
-3. Else default to `lean`.
+2. Otherwise use `workflow.review` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" config`, including personal overrides. For legacy projects without Node use `production/review-mode.txt` if present, otherwise full.
 
 Modes:
 - `full` — spawn all director and lead gates as described
@@ -90,6 +89,8 @@ Spawn the **primary engine specialist** in parallel (from `.studio/technical-pre
 - Output: engine audio integration notes to merge with the technical-artist's plan
 
 If no engine is configured, skip the specialist spawn.
+
+**HGF-Web**: there is no engine specialist and no audio middleware — the framework has no audio service, the templates ship no audio files, and `three_wave` synthesizes its BGM with `AudioContext` oscillators. The plan must pick exactly one player per form (Phaser Audio for forms 1/2, a WebAudio wrapper for 3/4/5 — never both at once); the framework provides no audio buses, streaming or occlusion / reverb support to design against; static audio files must sit under the project's `public/` to be served by Vite. Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §4, §9, §11.
 
 ### Step 4: Code Integration (gameplay-programmer)
 Spawn the `gameplay-programmer` agent to:

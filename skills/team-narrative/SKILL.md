@@ -3,7 +3,7 @@ name: team-narrative
 description: "Orchestrate the narrative team: coordinates narrative-director, writer, world-builder, and level-designer to create cohesive story content, world lore, and narrative-driven level design."
 argument-hint: "[narrative content description] [--review full|lean|solo]"
 user-invocable: true
-allowed-tools: Read, Glob, Grep, Write, Edit, Task, AskUserQuestion, TodoWrite
+allowed-tools: Read, Glob, Grep, Write, Edit, Task, AskUserQuestion, TodoWrite, Bash(node */scripts/studio.mjs config)
 model: sonnet
 ---
 If no argument is provided, output usage guidance and exit without spawning any agents:
@@ -19,8 +19,7 @@ The user must approve before moving to the next phase.
 ## Phase 0: Resolve Review Mode
 
 1. If `--review [mode]` was passed as an argument, use that mode.
-2. Else read `production/review-mode.txt` — use whatever is written there.
-3. Else default to `lean`.
+2. Otherwise use `workflow.review` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" config`, including personal overrides. For legacy projects without Node use `production/review-mode.txt` if present, otherwise full.
 
 Modes:
 - `full` — spawn all director and lead gates as described
@@ -84,6 +83,8 @@ Delegate in parallel:
 - **writer**: Final self-review — verify no line exceeds dialogue box constraints, all text uses string keys (not raw strings), placeholder variable names are consistent
 - **localization-lead**: Validate i18n compliance — check string key naming conventions, flag any strings with hardcoded formatting that won't survive translation, verify character limit headroom for languages that expand (German/Finnish typically +30%), confirm no cultural assumptions in text that would need locale-specific variants
 - **world-builder**: Finalize canon levels for all new lore entries
+
+**HGF-Web**: "string keys (not raw strings)" works differently — the Chinese source text is the key, passed as a literal to the `t()` wrapper (the `i18n-lint` tool rejects non-literals), new strings go in `src/game/i18n-dict.ts`, numbers go through `fmt()`, and the checks are `node engines/hgf-web/tools/i18n-lint.mjs <项目目录>` and `i18n-check.mjs <项目目录> [--strict]`. Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §4, §6.
 
 ## Error Recovery Protocol
 

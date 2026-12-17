@@ -26,12 +26,10 @@ async function openBrowser(chromium) {
 async function main() {
     const { chromium } = require('playwright');
     const browser = await openBrowser(chromium);
-    const page = await browser.newPage({ viewport: { width: 652, height: 1156 }, deviceScaleFactor: 1 });
-
-    const consoleErrors = [];
-    const pageErrors = [];
-    page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
-    page.on('pageerror', (e) => pageErrors.push(`${e.name}: ${e.message}`));
+    const page = await browser.newPage({ hasTouch: true, viewport: { width: 652, height: 1156 }, deviceScaleFactor: 1 });
+    const pageErrors = [], consoleErrors = [];
+    page.on('pageerror', e => pageErrors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
 
     const checks = [];
     const check = (name, ok, detail) => {
@@ -82,7 +80,7 @@ async function main() {
     check('弹出菜单可开合', workshopPanel === 1 && closed === 0, `panel=${workshopPanel}→${closed}`);
     await page.click('[data-testid="home-start-levels"]');
     await page.waitForTimeout(300);
-    await page.click('[data-testid="level-1"]');
+    await page.tap('[data-testid="level-1"]');
     await page.waitForTimeout(300);
     const inGame = await page.locator('[data-testid="wave-info"]').count();
     check('选关进入战斗', inGame === 1, `wave-info=${inGame}`);
@@ -694,18 +692,6 @@ async function main() {
         `damage=${restored.weapon.damage} rate=${restored.weapon.rate}`);
     check('恢复后 3D 场景重建', Boolean(restored.stats && restored.stats.calls > 0), JSON.stringify(restored.stats));
 
-    if (pageErrors.length > 0) {
-        console.log(`\n⚠️ 未捕获错误 ${pageErrors.length} 条：`);
-        for (const e of pageErrors.slice(0, 6)) console.log(`   ${e}`);
-    }
-    if (consoleErrors.length > 0) {
-        console.log(`⚠️ 控制台错误 ${consoleErrors.length} 条：`);
-        for (const e of consoleErrors.slice(0, 6)) console.log(`   ${e}`);
-    }
-
-    const failed = checks.filter((c) => !c.ok).length;
-    console.log(`\n总计：${failed === 0 ? '✅ 全部通过' : `❌ ${failed} 项失败`}`);
-
     // —— 首页武器工坊：科研点购买跨局强化（新开页面在首页测）
     await page.goto(URL, { waitUntil: 'networkidle' });
     await page.evaluate(() => {
@@ -829,7 +815,15 @@ async function main() {
         `level=${level2.levelId} ${level2.levelName} waves=${level2.levelTotal} hp×${level2.enemyHpMul}`);
 
     await browser.close();
-    process.exit(failed === 0 && pageErrors.length === 0 ? 0 : 1);
+    const failed = checks.filter(c => !c.ok).length;
+    const ok = checks.length > 0 && !failed && !pageErrors.length && !consoleErrors.length;
+    for (const message of [...pageErrors, ...consoleErrors].slice(0, 8)) console.error(message);
+    console.log('STUDIO_VERIFY ' + JSON.stringify({
+        touch: checks.some(c => c.name === "选关进入战斗" && c.ok),
+        checks: checks.length, failed, pageErrors: pageErrors.length, consoleErrors: consoleErrors.length,
+    }));
+    console.log(ok ? '✅ 全部通过' : '❌ 断言或浏览器检查未通过');
+    process.exitCode = ok ? 0 : 1;
 }
 main().catch((e) => {
     console.error(e);

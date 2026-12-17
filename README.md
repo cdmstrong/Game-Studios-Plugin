@@ -23,6 +23,22 @@
 
 ---
 
+## Start with a playable
+
+Use `/start --mode quick` for a playable HGF-Web game. Iterate with `/prototype`, then `/prototype --grow standard` for core design and stories or `--grow studio` for all seven phases. `/auto-game-in-sleep --mode quick` runs a scoped unattended build. `/project-settings workflow.automation=guided` changes interaction. `/next-step` reads progress.
+
+Use Node 22.17+, Bash, Chrome or Playwright Chromium. Run `npm ci --prefix engines/hgf-web` in the plugin checkout for the engine test runner and `npm install` in the generated game. See [modes](docs/workflow-modes.md) and [CLI examples](scripts/README.md).
+
+## 🧩 Engine Lanes
+
+This plugin includes a built-in H5/Web engine lane in `engines/hgf-web/`.
+
+- `/setup-engine hgf-web` configures Vite + TypeScript + Phaser/Three/React.
+- Templates: `ui_flat`, `three_ui`, `three_wave`, `text_idle`.
+- Engineering gates: `npx vitest run`, `node scripts/verify.cjs`, `npx vite build`.
+- HGF rules: gameplay in `src/game/domain/**`, values in `src/game/data/**`, `game-data.ts` is barrel export only.
+- See `engines/hgf-web/README.md` for the engine lane entry point.
+
 ## ✨ What's inside
 
 <table>
@@ -36,7 +52,7 @@ A studio hierarchy of directors, leads, and specialists covering design, enginee
 <td width="25%" valign="top">
 
 ### 🧠 70+ Skills
-The full lifecycle: concept → design → development → QA → release. Includes the `auto-game-in-sleep` unattended orchestrator and the `game-studios-init` workspace scaffolder.
+Studio covers the full lifecycle with a **required market research gate** → concept → design → development → QA → release. Includes the `auto-game-in-sleep` unattended orchestrator and the `game-studios-init` workspace scaffolder.
 
 </td>
 <td width="25%" valign="top">
@@ -71,7 +87,7 @@ claude plugin install game-studios@game-studios-plugin
 After installation:
 
 1. **Restart the session** — hook configuration is snapshotted at session start.
-2. **Run `/game-studios-init`** — scaffolds the workspace (see below).
+2. For new H5 games, generate the template via `/start` first. For existing projects **run `/game-studios-init`** — scaffolds the workspace (see below).
 3. **Run `/game-studios:setup-engine`** — pick your engine; this also activates the hooks.
 
 ### Codex
@@ -93,7 +109,9 @@ ZCode (desktop) installs plugins manually through its UI — point it at this re
 
 ## 🏗 What `game-studios-init` scaffolds
 
-Idempotent, cross-platform (bash + awk), and never overwrites existing files.
+Run `/game-studios-init` in the root of a new or existing game. It adds missing plugin files, preserves source code and settings, refreshes only the plugin sections of `AGENTS.md` and `CLAUDE.md`, and appends the ignore block once. Preview from the plugin checkout with `bash skills/game-studios-init/scripts/init_workspace.sh "/path/to/game" --check`.
+
+For a new HGF game, the generator also accepts repositories containing Git metadata, documentation, assets or plugin files. It skips Git operations in populated directories and reports template collisions before copying. Existing applications keep their own code and dependencies.
 
 | Path | Purpose |
 |---|---|
@@ -166,3 +184,15 @@ Per-project paths stay workspace-relative on purpose: `src/`, `design/`,
 MIT — see [LICENSE](./LICENSE). Framework content derives from **Claude Code
 Game Studios** by Donchitos; this plugin packages and extends it for multi-host
 use.
+
+## HGF and Phaser releases
+
+Maintain the [engine](engines/hgf-web/README.md), [factory skill](skills/h5-game-factory/SKILL.md) and [release skill](skills/phaser-h5-release/SKILL.md) here. New ui_flat games receive a portable copy of the release skill. See the [channel guide](engines/hgf-web/templates/ui_flat/CHANNELS.md). Existing games retain their own versions.
+
+Run these checks from the repository root.
+
+```bash
+npm run sync --prefix engines/hgf-web
+npm test --prefix engines/hgf-web
+node --test scripts/studio.test.mjs scripts/test/init.test.mjs
+```

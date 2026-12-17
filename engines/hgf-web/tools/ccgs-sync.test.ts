@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { execFile } from 'node:child_process';
-import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,15 +11,40 @@ const execFileAsync = promisify(execFile);
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const NEW_GAME = path.join(ROOT, 'tools', 'new-game.mjs');
 const CCGS_SYNC = path.join(ROOT, 'tools', 'ccgs-sync.mjs');
-const CCGS_DIR = path.join(ROOT, 'ccgs');
+const CCGS_DIR = process.env.CCGS_SOURCE || path.join(ROOT, 'ccgs');
 const CCGS_GIT = path.join(CCGS_DIR, '.git');
+
+// A plugin install does not ship a nested Git repo. Exercise the same Git-object
+// path offline; CCGS_SOURCE selects a real checkout for release checks.
+let fixture: string | undefined;
+beforeAll(async () => {
+    if (process.env.CCGS_SOURCE || existsSync(CCGS_GIT)) return;
+    fixture = await mkdtemp(path.join(os.tmpdir(), 'ccgs-source-'));
+    const seed = {
+        'project.yaml': 'schema_version: 1\nframework:\n  version: 1.3.0\n',
+        'CLAUDE.md': '# Studio\n',
+        'studio-tests/catalog.yaml': 'skills: []\n',
+        '.claude/skills/dev-story/SKILL.md': '# Dev Story\n',
+    };
+    for (const [name, text] of Object.entries(seed)) {
+        await mkdir(path.dirname(path.join(fixture, name)), { recursive: true });
+        await writeFile(path.join(fixture, name), text);
+    }
+    const git = (...args: string[]) => execFileAsync('git', args, { cwd: fixture });
+    await git('init', '-q');
+    await git('add', '.');
+    await git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgSign=false', 'commit', '-qm', 'fixture');
+    process.env.CCGS_SOURCE = fixture;
+});
+afterAll(async () => {
+    if (fixture) {
+        delete process.env.CCGS_SOURCE;
+        await rm(fixture, { recursive: true, force: true });
+    }
+});
 
 describe('ccgs harness integration', () => {
     it('new-game --ccgs installs harness and writes framework lock', async () => {
-        if (!existsSync(CCGS_GIT)) {
-            throw new Error('ccgs submodule 未初始化，无法运行 harness 集成测试');
-        }
-
         const base = await mkdtemp(path.join(os.tmpdir(), 'hgf-ccgs-test-'));
         const out = path.join(base, 'game');
 
@@ -51,10 +76,6 @@ describe('ccgs harness integration', () => {
     }, 30000);
 
     it('ccgs-sync --check is clean immediately after install', async () => {
-        if (!existsSync(CCGS_GIT)) {
-            throw new Error('ccgs submodule 未初始化，无法运行 harness 集成测试');
-        }
-
         const base = await mkdtemp(path.join(os.tmpdir(), 'hgf-ccgs-check-'));
         const out = path.join(base, 'game');
 
@@ -72,10 +93,6 @@ describe('ccgs harness integration', () => {
     }, 30000);
 
     it('first install into a plain existing project creates harness without generating AGENTS.md', async () => {
-        if (!existsSync(CCGS_GIT)) {
-            throw new Error('ccgs submodule 未初始化，无法运行 harness 集成测试');
-        }
-
         const base = await mkdtemp(path.join(os.tmpdir(), 'hgf-ccgs-first-install-'));
         const out = path.join(base, 'plain-project');
         await mkdir(out, { recursive: true });
@@ -98,10 +115,6 @@ describe('ccgs harness integration', () => {
     }, 30000);
 
     it('managed markers preserve project-owned content', async () => {
-        if (!existsSync(CCGS_GIT)) {
-            throw new Error('ccgs submodule 未初始化，无法运行 harness 集成测试');
-        }
-
         const base = await mkdtemp(path.join(os.tmpdir(), 'hgf-ccgs-marker-'));
         const out = path.join(base, 'game');
         await mkdir(out, { recursive: true });

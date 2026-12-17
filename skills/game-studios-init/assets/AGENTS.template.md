@@ -5,8 +5,8 @@ Indie game development managed through the **game-studios** plugin
 
 ## Technology Stack
 
-- **Engine**: [CHOOSE: Godot 4 / Unity / Unreal Engine 5]
-- **Language**: [CHOOSE: GDScript / C# / C++ / Blueprint]
+- **Engine**: [CHOOSE: HGF-Web / Godot 4 / Unity / Unreal Engine 5]
+- **Language**: [CHOOSE: TypeScript / GDScript / C# / C++ / Blueprint]
 - **Version Control**: Git with trunk-based development
 - **Build System**: [SPECIFY after choosing engine]
 - **Asset Pipeline**: [SPECIFY after choosing engine]
@@ -17,13 +17,12 @@ Indie game development managed through the **game-studios** plugin
 
 ## Collaboration Protocol
 
-**User-driven collaboration, not autonomous execution.**
-Every task follows: **Question -> Options -> Decision -> Draft -> Approval**
+Read the effective workflow settings with `/project-settings`. Use `/next-step` to resume. Respect the user's request and the selected production scope. Quick uses the brief, Standard adds core design and stories, Studio follows the full phase catalog.
 
-- Agents MUST ask "May I write this to [filepath]?" before using Write/Edit tools
-- Agents MUST show drafts or summaries before requesting approval
-- Multi-file changes require explicit approval for the full changeset
-- No commits without user instruction
+- Interactive uses Question → Options → Decision → Draft → Approval for design decisions and file writes.
+- Guided proceeds with routine implementation and confirms major direction or scope changes.
+- Autonomous logs decisions within the authorized scope. Only resume an active unattended run.
+- No publishing or commits without authorization.
 
 Framework docs (director gates, coding standards, templates, engine reference,
 workflow catalog) are bundled with the plugin under its `docs/` directory.

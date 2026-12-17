@@ -23,14 +23,10 @@ async function openBrowser(chromium) {
 async function main() {
     const { chromium } = require('playwright');
     const browser = await openBrowser(chromium);
-    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
-
-    const consoleErrors = [];
-    const pageErrors = [];
-    page.on('console', (m) => {
-        if (m.type() === 'error') consoleErrors.push(m.text());
-    });
-    page.on('pageerror', (e) => pageErrors.push(`${e.name}: ${e.message}`));
+    const page = await browser.newPage({ hasTouch: true, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    const pageErrors = [], consoleErrors = [];
+    page.on('pageerror', e => pageErrors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
 
     const checks = [];
     const check = (name, ok, detail) => {
@@ -74,7 +70,7 @@ async function main() {
     check('WebGL 上下文唯一', contexts === 1, `${contexts} 个（StrictMode 未泄漏）`);
 
     // —— DOM 面板进货：点「bread 进货」按钮
-    await page.click('[data-testid="buy-bread"]');
+    await page.tap('[data-testid="buy-bread"]');
     await page.waitForTimeout(300);
     const afterBuy = await page.evaluate(() => window.__THREE_UI__);
     const bread = afterBuy.goods.find((g) => g.id === 'bread');
@@ -195,19 +191,16 @@ async function main() {
     check('恢复后 3D 场景重建', afterReload.slots.length === 4, `slots=${afterReload.slots.length}`);
 
     // —— 页面错误
-    if (pageErrors.length > 0) {
-        console.log(`\n⚠️ 未捕获错误 ${pageErrors.length} 条：`);
-        for (const e of pageErrors.slice(0, 6)) console.log(`   ${e}`);
-    }
-    if (consoleErrors.length > 0) {
-        console.log(`⚠️ 控制台错误 ${consoleErrors.length} 条：`);
-        for (const e of consoleErrors.slice(0, 6)) console.log(`   ${e}`);
-    }
-
-    const failed = checks.filter((c) => !c.ok).length;
-    console.log(`\n总计：${failed === 0 ? '✅ 全部通过' : `❌ ${failed} 项失败`}`);
     await browser.close();
-    process.exit(failed === 0 && pageErrors.length === 0 ? 0 : 1);
+    const failed = checks.filter(c => !c.ok).length;
+    const ok = checks.length > 0 && !failed && !pageErrors.length && !consoleErrors.length;
+    for (const message of [...pageErrors, ...consoleErrors].slice(0, 8)) console.error(message);
+    console.log('STUDIO_VERIFY ' + JSON.stringify({
+        touch: checks.some(c => c.name === "DOM 面板进货生效" && c.ok),
+        checks: checks.length, failed, pageErrors: pageErrors.length, consoleErrors: consoleErrors.length,
+    }));
+    console.log(ok ? '✅ 全部通过' : '❌ 断言或浏览器检查未通过');
+    process.exitCode = ok ? 0 : 1;
 }
 
 main().catch((e) => {

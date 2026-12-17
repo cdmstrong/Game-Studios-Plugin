@@ -48,9 +48,10 @@ Then read silently before presenting anything else.
 - `design/gdd/systems-index.md` — systems index exists?
 - Count GDD files: `design/gdd/*.md` (excluding game-concept.md and systems-index.md)
 - Count ADR files: `docs/architecture/adr-*.md`
-- Count story files: `production/epics/**/*.md` (excluding EPIC.md)
+- Count story files: `production/epics/*/story-*.md` (excluding EPIC.md)
 - `.studio/technical-preferences.md` — engine configured?
 - `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/` — engine reference docs present?
+- `hgf_lock.json` (project root) — present means this is an HGF-Web project: check that the version in `src/framework/hgf/HGF_VERSION.txt` matches the lock, and read `src/framework/hgf/` as a read-only runtime copy (never as project code to migrate)
 - Glob `docs/adoption-plan-*.md` — note the filename of the most recent prior plan if any exist
 
 ### Infer phase (if no stage.txt)
@@ -61,6 +62,8 @@ Use the same heuristic as `/project-stage-detect`:
 - systems-index.md exists → Systems Design
 - game-concept.md exists → Concept
 - Nothing → Fresh (not a brownfield project — suggest `/start`)
+
+**HGF-Web**: count game source files only — a generated template already ships 10–17 of them (28–37 with the `src/framework/hgf/` copy), so the "10+ files" rule would classify an untouched new project as Production. Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §3, §4.
 
 If the project appears fresh (no artifacts at all), use `AskUserQuestion`:
 - "This looks like a fresh project — no existing artifacts found. `/adopt` is for
@@ -158,6 +161,8 @@ For each story file found:
 | Engine reference | `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/[engine]/VERSION.md` | HIGH — ADR engine checks blind |
 | Architecture traceability | `docs/architecture/architecture-traceability.md` | MEDIUM — no persistent matrix |
 
+**HGF-Web**: the engine reference is not missing — the plugin ships `docs/engine-reference/hgf-web/` (`VERSION.md`, `current-best-practices.md`, `ENGINE-CHANNEL.md`), and "ADR engine checks" there mean compliance with `rules/hgf-web/*.md` plus `node "${CLAUDE_PLUGIN_ROOT}/engines/hgf-web/tools/validate-architecture.mjs" <项目目录>`, not a deprecated-API list. Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §4, §5, §11. Do not report the engine reference as a gap for an HGF project; report instead any ADRs that assume an engine specialist, a physics backend, or an engine binary (none of which HGF has).
+
 ### 2f: Technical Preferences Audit
 
 Read `.studio/technical-preferences.md`. Check each field for `[TO BE CONFIGURED]`:
@@ -165,6 +170,8 @@ Read `.studio/technical-preferences.md`. Check each field for `[TO BE CONFIGURED
 - Naming conventions → MEDIUM
 - Performance budgets → MEDIUM
 - Forbidden Patterns, Allowed Libraries → LOW (starts empty by design)
+
+**HGF-Web**: `Rendering` / `Physics` / `Testing` / `Forbidden Patterns` / `Allowed Libraries` are not "starts empty by design" — `/setup-engine` fills them from the chosen template (Physics is `none` with the template named; Forbidden Patterns comes from `rules/hgf-web/*.md`; Allowed Libraries mirrors the generated `package.json`). Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §1, §5. If any of those five is still `[TO BE CONFIGURED]` or blank on an HGF project, report it as HIGH and name `/setup-engine`.
 
 ---
 
@@ -365,25 +372,7 @@ are resolved. The new run will reflect the current state of the project.
 
 ## Phase 6b: Set Review Mode
 
-After writing the adoption plan (or if the user cancels writing), check whether
-`production/review-mode.txt` exists.
-
-**If it exists**: Read it and note the current mode — "Review mode is already set to `[current]`." — skip the prompt.
-
-**If it does not exist**: Use `AskUserQuestion`:
-
-- **Prompt**: "One more setup step: how much design review would you like as you work through the workflow?"
-- **Options**:
-  - `Full` — Director specialists review at each key workflow step. Best for teams, learning the workflow, or when you want thorough feedback on every decision.
-  - `Lean (recommended)` — Directors only at phase gate transitions (/gate-check). Skips per-skill reviews. Balanced for solo devs and small teams.
-  - `Solo` — No director reviews at all. Maximum speed. Best for game jams, prototypes, or if reviews feel like overhead.
-
-Write the choice to `production/review-mode.txt` immediately after selection — no separate "May I write?" needed:
-- `Full` → write `full`
-- `Lean (recommended)` → write `lean`
-- `Solo` → write `solo`
-
-Create the `production/` directory if it does not exist.
+Keep the effective `workflow.review` from `/project-settings`. Persist only a requested change there. For a grown playable preserve existing sources, assets, saves, brief, and test coverage. Audit missing artifacts against the chosen route.
 
 ---
 

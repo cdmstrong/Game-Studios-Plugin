@@ -3,9 +3,11 @@ name: setup-engine
 description: "Configure the project's game engine and version. Pins the engine in AGENTS.md, detects knowledge gaps, and populates engine reference docs via WebSearch when the version is beyond the LLM's training data."
 argument-hint: "[engine] | [engine version] | refresh | upgrade [old-version] [new-version] | no args for guided selection"
 user-invocable: true
-allowed-tools: Read, Glob, Grep, Write, Edit, WebSearch, WebFetch, Task, AskUserQuestion
+allowed-tools: Read, Glob, Grep, Write, Edit, WebSearch, WebFetch, Task, AskUserQuestion, Bash(node */scripts/studio.mjs config), Bash(node */scripts/studio.mjs state)
 model: sonnet
 ---
+
+Use `${CLAUDE_PLUGIN_ROOT}/docs/workflow-modes.md` for route and creation order. Reuse hgf_lock.json. On configuration, persist engine.name (hgf-web, godot, unity or unreal), language and platform via `/project-settings`, alongside the detailed technical preferences. Never run a generator on an existing project. Preserve the chosen workflow.
 
 When this skill is invoked:
 
@@ -37,7 +39,7 @@ If no engine is specified, run an interactive engine selection process:
 
 **Question 1 — Prior experience** (ask this first, always, via `AskUserQuestion`):
 - Prompt: "Have you worked in any of these engines before?"
-- Options: `Godot` / `Unity` / `Unreal Engine 5` / `Multiple — I'll explain` / `None of them`
+- Options: `Godot` / `Unity` / `Unreal Engine 5` / `HGF-Web (H5 小游戏)` / `Multiple — I'll explain` / `None of them`
 - If they pick a specific engine → recommend that engine. Prior experience outweighs all other factors. Confirm with them and skip the matrix.
 - If "None" or "Multiple" → continue to the questions below.
 
@@ -49,7 +51,7 @@ If no engine is specified, run an interactive engine selection process:
 - Platform rules that feed directly into the recommendation:
   - Mobile → Unity strongly preferred; Unreal is a poor fit; Godot is viable for simple mobile
   - Console → Unity or Unreal; Godot console support requires third-party publishers or significant extra work
-  - Web → Godot exports cleanly to web; Unity WebGL is functional; Unreal has poor web support
+  - Web / H5 小游戏 → HGF-Web（plugin 内置 Vite+TS+Phaser/Three/React 工厂）是一等选择；Godot 也能导出 web，但轻量 H5/网页游戏首选 HGF-Web
   - PC only → all engines viable; other factors decide
   - Multiple → Unity is the most portable across PC/mobile/console
 
@@ -83,6 +85,14 @@ Do NOT use a simple scoring matrix that eliminates engines. Instead, reason thro
 - Licensing reality: 5% royalty only applies AFTER $1M gross revenue per title. For a first game or any game that doesn't reach $1M, it costs nothing. This threshold is high enough that most indie developers will never pay it.
 - Best fit: AAA-quality 3D; large open-world games; photorealistic visuals; developers with C++ experience or willing to use Blueprint; games targeting high-end PC/console where visual fidelity is a core selling point
 
+**HGF-Web (H5 小游戏 / Web)**
+- Genuine strengths: plugin 内置的一等 H5/Web 引擎通道；Vite + TypeScript + Phaser 4 / Three.js / React 19；四套模板开箱即用（ui_flat 纯 2D、three_ui 3D+DOM、three_wave 波次射击、text_idle 纯文字）；验证链成熟（vitest + verify.cjs + vite build）；无需安装引擎二进制，即开即玩
+- Real limitations: 只做 Web/H5 交付，不导原生 PC/console；3D 上限是 Three.js 表现力，不如 Unreal/Unity 的 AAA 级渲染；波次/塔防之外的重型 3D 玩法要从头搭
+- Licensing reality: 全开源（MIT 系），无引擎授权成本
+- Best fit: H5 小游戏、网页游戏、轻量 2D/3D 经营/放置/波次射击、需要快速出可玩原型
+- **选 HGF-Web 后**：项目由 `engines/hgf-web/tools/new-game.mjs` 生成（模板自带完整 Vite 工程），再跑 `/game-studios-init` 注入 `.studio/` 与 rules —— 不要从空 `src/` 脚手架开始。
+- **HGF-Web 的唯一引擎真相**：`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md`（目录归属、命令与端口、测试与取证、美术音频落位、没有的东西）。本 skill 只负责把引擎钉进 `technical-preferences.md`；之后每个 skill 的 HGF 分支都读那份文档，不要在这里复制一份。
+
 **Genre-specific guidance** (factor this into the recommendation):
 - 2D any style → Godot strongly preferred
 - 3D stylized / atmospheric / contained world → Godot viable, Unity solid alternative
@@ -93,6 +103,7 @@ Do NOT use a simple scoring matrix that eliminates engines. Instead, reason thro
 - Horror / narrative / walking sim → any engine; match to art style and team experience
 - Action RPG / Soulslike → Unity or Unreal for 3D; community support and assets matter here
 - Platformer 2D → Godot
+- H5 小游戏 / 网页游戏 / 轻量 2D 经营放置 / 波次射击 → HGF-Web
 - Strategy / top-down / RTS → Godot or Unity depending on 2D vs 3D
 
 **Recommendation format:**
@@ -119,6 +130,9 @@ The user can select multiple topics. Answer each selected topic in depth before 
 Once the engine is chosen:
 
 - If version was provided, use it
+- **For HGF-Web**: never WebSearch — read the pinned version from
+  `engines/hgf-web/framework/hgf/HGF_VERSION.txt` (the local runtime version
+  is its own source of truth).
 - If no version provided, use WebSearch to find the latest stable release:
   - Search: `"[engine] latest stable version [current year]"`
   - Confirm with the user: "The latest stable [engine] is [version]. Use this?"
@@ -146,6 +160,12 @@ Record the choice. It determines the AGENTS.md template, naming conventions, spe
 Read `AGENTS.md` and show the user the proposed Technology Stack changes.
 Ask: "May I write these engine settings to `AGENTS.md`?"
 
+**For HGF-Web**: the project's `AGENTS.md` is generated by `new-game.mjs` and has
+no Technology Stack `[CHOOSE]` section (its content already pins the stack).
+Skip this AGENTS.md edit AND Section 8 (no `Engine Version Reference` section
+to import into) — the engine info for HGF-Web lives solely in
+`.studio/technical-preferences.md` (Section 5).
+
 Wait for confirmation before making any edits.
 
 Update the Technology Stack section, replacing the `[CHOOSE]` placeholders with the actual values:
@@ -167,6 +187,30 @@ Update the Technology Stack section, replacing the `[CHOOSE]` placeholders with 
 - **Build System**: Unreal Build Tool (UBT)
 - **Asset Pipeline**: Unreal Content Pipeline
 ```
+
+**For HGF-Web:**
+```markdown
+- **Engine**: HGF-Web [version]
+- **Language**: TypeScript
+- **Build System**: Vite
+- **Stack**: Phaser 4 / Three.js / React 19（按模板）
+- **Templates**: ui_flat / text_idle / three_ui / three_wave
+```
+
+**For HGF-Web, also write `Rendering` and `Physics`** — the preferences template
+has both fields and every downstream skill (`/create-architecture`, `/test-setup`,
+`/perf-profile`, `/auto-game-in-sleep`) reads them. Leave neither blank. Pick
+`Rendering` by template; `Physics` is the honest answer per template:
+
+| Template | Rendering | Physics |
+|---|---|---|
+| `ui_flat` | Phaser 4 WebGL/Canvas（`src/scenes/` 装配） | 无引擎物理；碰撞与位移写在 domain（纯 TS） |
+| `three_ui` | Three.js WebGL（`ThreeHost`，单 rAF） | 无引擎物理；摆放/拾取用射线（`render-three/three-input.ts`） |
+| `three_wave` | Three.js WebGL + `InstancedMesh`（`src/game/scene/`） | 无引擎物理；弹道碰撞是 domain/场景里的手写判定 |
+| `text_idle` | 无 canvas；React DOM + Tailwind | 无（零引擎） |
+
+If a future game genuinely needs a physics library, that is an ADR + an
+`Allowed Libraries` entry — never a silent default.
 
 ---
 
@@ -197,6 +241,12 @@ engine-appropriate defaults. Read the existing template first, then fill in:
 - Booleans: `b` prefix (e.g., `bIsAlive`)
 - Files: Match class without prefix (e.g., `PlayerController.h`)
 
+**For HGF-Web (TypeScript):**
+- Files/dirs: kebab-case (e.g., `game-data.ts`, `tycoon-state.ts`)
+- 状态命令: `do_*` 下划线（e.g., `do_hire`）
+- React 组件 / Phaser 页面类: PascalCase
+- 常量: UPPER_SNAKE_CASE
+
 ### Input & Platform Section
 
 Populate `## Input & Platform` using the answers gathered in Section 2 (or extracted
@@ -210,6 +260,27 @@ from the game concept). Derive the values using this mapping:
 | PC + Console | Full | None |
 | PC + Mobile | Partial | Full |
 | Web | Partial | Partial |
+
+**For HGF-Web — the platform row is not "Web", it is a phone browser.** H5 games
+are opened on a phone first and a desktop second, and the templates' design
+resolutions are portrait (`ui_flat` 720×1280, `three_wave` 652×1156,
+`text_idle` 420×860; `three_ui` is 1280×800 landscape). Record these values
+without asking, then confirm:
+
+```markdown
+## Input & Platform
+- **Target Platforms**: Web（手机浏览器优先，桌面浏览器附带）
+- **Input Methods**: Touch, Keyboard/Mouse
+- **Primary Input**: Touch（`three_ui` 横屏模板可用 Keyboard/Mouse 为主）
+- **Gamepad Support**: None（HGF 模板未接 Gamepad API）
+- **Touch Support**: Full
+- **Platform Notes**: 核心操作不许依赖鼠标悬停/右键；点击热区按手指尺寸留白；竖屏手机视口是主验收面。
+```
+
+**For HGF-Web, `Primary Input` is a constraint, not a label** — the same rule the
+autopilot applies: with Touch as primary, no core mechanic may require a cursor
+verb (hover, drag-to-aim, right-click). If the concept needs one, redesign it or
+record the exception with its reason.
 
 For **Primary Input**, use the dominant input for the game genre:
 - Action/RPG/platformer targeting console → Gamepad
@@ -235,9 +306,30 @@ Example filled section:
   - Prompt: "Should I set default performance budgets now, or leave them for later?"
   - Options: `[A] Set defaults now (60fps, 16.6ms frame budget, engine-appropriate draw call limit)` / `[B] Leave as [TO BE CONFIGURED] — I'll set these when I know my target hardware`
   - If [A]: populate with the suggested defaults. If [B]: leave as placeholder.
+  - **For HGF-Web**: the weakest target is a phone browser, so "no budget" cannot mean "never checked on a phone". If [A], write: `Target Framerate: 60fps（手机中端机）` · `Frame Budget: 16.6ms` · `Draw Calls: 无引擎级预算，Three 场景以 InstancedMesh 合并为主` · `Memory Ceiling: 首屏资源与字体总体积控制在手机可下载范围（vite build 后看产物）`. Never invent an engine draw-call limit HGF does not have.
 - **Testing**: Suggest engine-appropriate framework (GUT for Godot, NUnit for Unity, etc.) — ask before adding.
+  - **For HGF-Web**: write this without asking — the stack is fixed by the template:
+    `Framework: vitest（域层单测，装在引擎根 engines/hgf-web/，项目内没有 vitest）` ·
+    `Required Tests: npx tsc --noEmit · node scripts/verify.cjs（Playwright 真实浏览器验收，dev server 另开） · npx vite build`.
+    `Minimum Coverage: [TO BE CONFIGURED]`. The template already ships `scripts/verify.cjs`
+    (and `verify-save.cjs` for `ui_flat`) plus `tests/unit/*.test.ts` for three of the
+    four templates (`three_wave` has none) — `/test-setup` and `/smoke-check` must
+    extend these, not scaffold a parallel suite. Commands and ports:
+    `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §6–§7.
 - **Forbidden Patterns**: Leave as placeholder — do NOT pre-populate.
+  - **For HGF-Web**: the opposite — pre-populate from `rules/hgf-web/*.md`, because
+    these are the project's actual hard rules and every reviewer reads this field:
+    `页面/组件里直接改状态（只许 runtime.dispatch(command)）` ·
+    `页面里手拼数字格式（只许 formatNumber()）` · `硬编码色值/字号（只从 theme tokens 出）` ·
+    `手改 src/framework/hgf/**（回 engines/hgf-web 改再 hgf-sync）` ·
+    `新增全局单例` · `广告 outcome==='completed' 直接发奖（走 RewardGate.claim()）` ·
+    `内购不看 resultCode 就发货（走 deliverOnce()）` · `组件里另开 requestAnimationFrame`.
 - **Allowed Libraries**: Leave as placeholder — do NOT pre-populate dependencies the project does not currently need. Only add a library here when it is actively being integrated, not speculatively.
+  - **For HGF-Web**: list only what the generated `package.json` already contains
+    (e.g. `ui_flat`: phaser, phaser4-rex-plugins; `three_ui`/`three_wave`: three,
+    react, react-dom, zustand, motion; `text_idle`: react, react-dom, zustand).
+    A new library is an ADR + an explicit entry here — the architecture validator
+    (`tools/validate-architecture.mjs`) enforces what each layer may import.
 
 > **Guardrail**: Never add speculative dependencies to Allowed Libraries. For example, do NOT add GodotSteam unless Steam integration is actively beginning in this session. Post-launch integrations should be added to Allowed Libraries when that work begins, not during engine setup.
 
@@ -292,6 +384,26 @@ Also populate the `## Engine Specialists` section in `technical-preferences.md` 
 | General architecture review | unreal-specialist |
 ```
 
+**For HGF-Web:**
+```markdown
+## Engine Specialists
+- **Primary**: 无专属 engine specialist —— 以 `h5-game-factory` skill + `rules/hgf-web/*` 为唯一真相
+- **Code**: ai-programmer / gameplay-programmer（web 栈）
+- **3D/场景**: 无专属 —— 场景改 `src/game/scene/`，结论读 `engines/hgf-web/docs/`
+- **Routing Notes**: 确认 HGF API 读 `engines/hgf-web/framework/hgf/` 源码；硬规则读 `rules/hgf-web/`；形态判断读 `engines/hgf-web/docs/00-框架方案.md`
+
+### File Extension Routing
+
+| File Extension / Type | Specialist to Spawn |
+|-----------------------|---------------------|
+| 玩法规则 `src/game/domain/*.ts` | gameplay-programmer |
+| 数值表 `src/game/data/*.ts` | systems-designer |
+| React 面板 `src/ui/*.tsx` | ui-programmer |
+| Phaser 页面 `src/game/pages/*.ts` | ui-programmer |
+| 3D 场景 `src/game/scene/*.ts` | technical-artist |
+| 框架 `src/framework/hgf/**` | 禁止改（回工厂改再 sync） |
+```
+
 ### Collaborative Step
 Present the filled-in preferences to the user. For Godot, include the chosen language and note where the full naming conventions and routing tables live:
 > "Here are the default technical preferences for [engine] ([language if Godot]). The naming conventions and specialist routing are in Appendix A of this skill — I'll apply the [GDScript/C#/Both] variant. Want to customize any of these, or shall I save the defaults?"
@@ -320,9 +432,21 @@ Compare the user's chosen version against these baselines:
 
 Inform the user which category they're in and why.
 
+**For HGF-Web**: skip the knowledge-gap WebSearch entirely. HGF-Web 的"最新
+API"永远等于 `engines/hgf-web/framework/` 里的代码，参考文档已在
+`docs/engine-reference/hgf-web/` 就位。风险等级恒为 `LOW RISK`。
+
 ---
 
 ## 7. Populate Engine Reference Docs
+
+**For HGF-Web**: reference docs already ship with the plugin at
+`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/` — `VERSION.md`,
+`current-best-practices.md`, and `ENGINE-CHANNEL.md` (the shared engine channel
+every other skill reads: directory ownership, commands and ports, testing and
+evidence, art/audio placement, what does not exist). Do NOT create them via
+WebSearch — they point to the local runtime `engines/hgf-web/`. Nothing to
+populate here; skip to Section 8.
 
 ### If WITHIN training data (LOW RISK):
 

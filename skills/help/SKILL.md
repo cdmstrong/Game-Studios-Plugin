@@ -3,11 +3,11 @@ name: help
 description: "Analyzes what is done and the users query and offers advice on what to do next. Use if user says what should I do next or what do I do now or I'm stuck or I don't know what to do"
 argument-hint: "[optional: what you just finished, e.g. 'finished design-review' or 'stuck on ADRs']"
 user-invocable: true
-allowed-tools: Read, Glob, Grep
-context: |
-  !echo "=== Live Project State ===" && echo "Stage: $(cat production/stage.txt 2>/dev/null | tr -d '[:space:]' || echo 'not set')" && echo "Latest sprint: $(ls -t production/sprints/*.md 2>/dev/null | head -1 || echo 'none')" && echo "Session state: $(head -5 production/session-state/active.md 2>/dev/null || echo 'none')"
+allowed-tools: Read, Glob, Grep, Bash(node */scripts/studio.mjs config), Bash(node */scripts/studio.mjs state)
 model: haiku
 ---
+
+Read `${CLAUDE_PLUGIN_ROOT}/docs/workflow-modes.md` and resolve `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" state` first. For a short route, report only this route’s current evidence, gaps and next step, then stop.
 
 # Studio Help — What Do I Do Next?
 
@@ -71,6 +71,10 @@ Check in this order:
    - `design/gdd/systems-index.md` exists → `systems-design`
    - `design/gdd/game-concept.md` exists → `concept`
    - Nothing → `concept` (fresh project)
+
+   **HGF-Web**: a freshly generated template already has 9–16 game source files (28–37 with the framework copy under `src/framework/hgf/`), so the "10+ source files" rule would misread a brand-new project as `production`. Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §3, §4. When `hgf_lock.json` is present and `production/stage.txt` is missing, count game files only (exclude `src/framework/hgf/`) and apply the remaining rules as written.
+
+3. **Uncataloged skills for HGF-Web**: `/h5-game-factory` is the entry point for an H5 project (it generates the project from a template and installs the framework). When `hgf_lock.json` is present, name it in the "Also installed" block even if it is outside the ten most relevant by phase, and prefer it over `/setup-engine` for anything about creating or upgrading the project itself.
 
 ---
 

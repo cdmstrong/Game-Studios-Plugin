@@ -1,5 +1,7 @@
 # Game Studio Agent Architecture -- Quick Start Guide
 
+> Start with [workflow modes](workflow-modes.md). Quick and Standard have their own paths. The seven phases and mandatory market gate below apply to Studio.
+
 ## What Is This?
 
 This is a complete Claude Code agent architecture for game development. It
@@ -10,6 +12,12 @@ for Godot, Unity, and Unreal — each with dedicated sub-specialists for
 major engine subsystems. All design agents and templates are grounded in
 established game design theory (MDA Framework, Self-Determination Theory,
 Flow State, Bartle Player Types). Use whichever engine set matches your project.
+
+For **H5 / web games** the plugin bundles its own engine channel, **HGF-Web**
+(Vite + TypeScript + Phaser 4 / Three.js / React 19, four project templates, no
+engine binary to install). It has no engine-specialist agent: its truth is the
+`h5-game-factory` skill, `rules/hgf-web/*`, and
+`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md`.
 
 ## How to Use
 
@@ -68,6 +76,7 @@ Ask yourself: "What department would handle this in a real studio?"
 | Write Godot C# code | `godot-csharp-specialist` |
 | Create Godot shaders | `godot-shader-specialist` |
 | Build GDExtension modules | `godot-gdextension-specialist` |
+| Build an H5 / web game (HGF-Web) | Use the `h5-game-factory` skill — no engine specialist; routing is by directory (`src/game/domain` → `gameplay-programmer`, `src/game/data` → `systems-designer`, `src/ui` / `src/game/pages` → `ui-programmer`, `src/game/scene` → `technical-artist`) |
 | Plan live events and seasons | `live-ops-designer` |
 | Write patch notes for players | `community-manager` |
 | Brainstorm a new game idea | Use `/brainstorm` skill |
@@ -79,9 +88,12 @@ Ask yourself: "What department would handle this in a real studio?"
 | `/start` | First-time onboarding — asks where you are, guides you to the right workflow |
 | `/help` | Context-aware "what do I do next?" — reads your current phase and artifacts |
 | `/project-stage-detect` | Analyze project state, detect stage, identify gaps |
-| `/setup-engine` | Configure engine + version, populate reference docs |
+| `/setup-engine` | Configure engine + version, populate reference docs (HGF-Web: reads the bundled local reference, no web lookup) |
+| `/h5-game-factory` | Generate an H5 project from a template, add pages/panels, run verify, sync the framework |
 | `/adopt` | Brownfield audit and migration plan for existing projects |
 | `/brainstorm` | Guided game concept ideation from scratch |
+| `/game-market-research` | **Required Concept gate** — evidence-graded market validation: per-platform sizing, competitor map, positioning |
+| `/game-teardown` | Deep teardown of any game (any stage, on demand) — evidence-graded, never fakes hands-on play |
 | `/map-systems` | Decompose concept into systems, map dependencies, guide per-system GDDs |
 | `/design-system` | Guided, section-by-section GDD authoring for a single game system |
 | `/quick-design` | Lightweight spec for small changes — tuning, tweaks, minor additions |
@@ -89,6 +101,10 @@ Ask yourself: "What department would handle this in a real studio?"
 | `/propagate-design-change` | Find ADRs and stories affected by a GDD change |
 | `/art-bible` | Guided, section-by-section Art Bible authoring — creates visual identity spec before asset production |
 | `/asset-spec` | Generate per-asset visual specifications and AI generation prompts from GDDs or character profiles |
+| `/game-visual-direction` | Author the visual direction doc (how visuals communicate play state) before asset specs |
+| `/art-generate` | Production step: turn approved specs into image files via cloud API routes, update asset manifest |
+| `/game-feel-design` | Make a working game feel good — feedback vocabulary, render-only polish |
+| `/visual-design-review` | Quality gate: clarity/satisfaction/style audit with real screenshots |
 | `/ux-design` | Author UX specs (screen/flow, HUD, interaction patterns) |
 | `/ux-review` | Validate UX specs for accessibility and GDD alignment |
 | `/create-architecture` | Master architecture document for the game |
@@ -126,7 +142,7 @@ Ask yourself: "What department would handle this in a real studio?"
 | `/patch-notes` | Generate player-facing patch notes |
 | `/hotfix` | Emergency fix with audit trail |
 | `/day-one-patch` | Prepare a focused day-one patch for known issues discovered after gold master |
-| `/prototype` | Concept prototype — validate core idea before writing GDDs (Phase 1) |
+| `/prototype` | Playable by default in Quick, isolated via --experiment or --spike |
 | `/vertical-slice` | Production-quality end-to-end build — validate full game loop (Phase 4) |
 | `/localize` | Localization scan, extract, validate |
 | `/team-combat` | Orchestrate full combat team pipeline |
@@ -140,10 +156,10 @@ Ask yourself: "What department would handle this in a real studio?"
 | `/team-qa` | Orchestrate full QA team cycle — test plan, test cases, smoke check, sign-off |
 | `/qa-plan` | Generate a QA test plan for a sprint or feature |
 | `/bug-triage` | Re-prioritize open bugs, assign to sprints, surface systemic trends |
-| `/smoke-check` | Run critical path smoke test gate before QA hand-off (PASS/FAIL) |
+| `/smoke-check` | Run critical path smoke test gate before QA hand-off (PASS/FAIL). HGF-Web: `npx vitest run` + `node scripts/verify.cjs` + `npx vite build` |
 | `/soak-test` | Generate a soak test protocol for extended play sessions |
 | `/regression-suite` | Map coverage to GDD critical paths, flag gaps, maintain regression suite |
-| `/test-setup` | Scaffold test framework + CI pipeline for the project's engine (run once) |
+| `/test-setup` | Scaffold test framework + CI pipeline for the project's engine (run once). HGF-Web: extend the template's `scripts/verify.cjs` and `tests/unit/` instead |
 | `/test-helpers` | Generate engine-specific test helper libraries and factory functions |
 | `/test-flakiness` | Detect flaky tests from CI history, flag for quarantine or fix |
 | `/test-evidence-review` | Quality review of test files and manual evidence — ADEQUATE/INCOMPLETE/MISSING |
@@ -226,7 +242,7 @@ If you already know what you need, jump directly to the relevant path:
 4. **Decompose into systems** — Run `/map-systems` to map all systems and dependencies
 5. **Design each system** — Run `/design-system [system-name]` (or `/map-systems next`)
    to write GDDs in dependency order
-6. **Prototype the mechanic** — Run `/prototype [core-mechanic]` (1–3 days — before writing GDDs)
+6. **Prototype the mechanic** — Run `/prototype --experiment [core-mechanic]` (1–3 days — before writing GDDs)
 7. **Design each system** — Run `/design-system [system-name]` to write GDDs, informed by prototype findings
 8. **Plan the first sprint** — After architecture and `/vertical-slice`, run `/sprint-plan new`
 9. Start building
@@ -237,6 +253,12 @@ If you already have a game concept and engine choice:
 
 1. **Set up the engine** — Run `/setup-engine [engine] [version]`
    (e.g., `/setup-engine godot 4.6`) — also creates technical preferences
+   - **For an H5 / web game**: the project is generated, not configured. Run
+     `/h5-game-factory` (it calls `hgf.sh new <模板> <目录> "<游戏名>"` for one of
+     `ui_flat` / `three_ui` / `three_wave` / `text_idle`, then `npm install`), then
+     `/game-studios-init`, then `/setup-engine` to record `HGF-Web` in
+     `.studio/technical-preferences.md`. See
+     `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §3.
 2. **Write the Game Pillars** — delegate to `creative-director`
 3. **Decompose into systems** — Run `/map-systems` to enumerate systems and dependencies
 4. **Design each system** — Run `/design-system [system-name]` for GDDs in dependency order

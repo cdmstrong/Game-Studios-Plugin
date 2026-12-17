@@ -75,24 +75,33 @@ Glob `design/ux/*.md` and note which screens already have specs. For screens tha
 will link to or from the current screen, read their navigation/flow sections to
 find the entry and exit points this spec must match.
 
-### 2e: Interaction Pattern Library
+### 2e: Visual Direction (if present)
+
+Check for `design/art/visual-direction.md`. If found, read the palette roles,
+composition and readability rules, and feedback tables: the screen's layout
+hierarchy and feedback choices must align with them — the most important
+information on screen should be the visual-direction's protagonist or its
+UI equivalent. If missing, note the gap and recommend
+`/game-visual-direction` after `/art-bible`; do not block on it.
+
+### 2f: Interaction Pattern Library
 
 If `design/ux/interaction-patterns.md` exists, read the pattern catalog index
 (the list of pattern names and their one-line descriptions). Do not read full
 pattern details — just the catalog. This tells you which patterns already exist
 so you can reference them rather than reinvent them.
 
-### 2f: Art Bible
+### 2g: Art Bible
 
 Check for `design/art/art-bible.md`. If found, read the visual direction
 section. UX layout must align with the aesthetic commitments already made.
 
-### 2g: Accessibility Requirements
+### 2h: Accessibility Requirements
 
 Check for `design/accessibility-requirements.md`. If found, read it. The spec
 must satisfy the accessibility tier committed to there.
 
-### 2h: Input Method (from Project Config)
+### 2i: Input Method (from Project Config)
 
 Read `.studio/technical-preferences.md` and extract the `## Input & Platform`
 section. Store these values for use throughout the skill — they drive the
@@ -113,7 +122,9 @@ If the section is unconfigured (`[TO BE CONFIGURED]`), ask once:
 Store the answer for the rest of this session. Do **not** ask again per section
 or per screen.
 
-### 2i: Present Context Summary
+**HGF-Web**: the configured answer is touch-first on a phone browser — treat the template's design size as the canvas (`ui_flat` 720×1280, `three_wave` 652×1156, `text_idle` 420×860 portrait; `three_ui` 1280×800 landscape), specify every verb so it works with a finger (no hover, no right-click, no drag-to-aim), and size hit areas for a finger. Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §6, §10.
+
+### 2j: Present Context Summary
 
 Before any design work, present a brief summary to the user:
 
@@ -681,6 +692,8 @@ Write at least 5 specific, testable criteria that a QA tester can verify without
 - 1 error/empty state criterion
 - 1 accessibility criterion (per committed tier)
 - 1 criterion specific to this screen's core purpose
+
+**HGF-Web**: write the criteria so they can be checked in a browser by Playwright — state the template's design size as the reference viewport and, for any input criterion, require a phone viewport with touch; DOM controls are addressed by `data-testid`, and a Phaser canvas button is addressed by converting its design coordinates to screen coordinates. Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §6, §7, §10.
 
 Use `AskUserQuestion` to confirm:
 - "Do these acceptance criteria cover what would make this screen 'done' for your QA process?"

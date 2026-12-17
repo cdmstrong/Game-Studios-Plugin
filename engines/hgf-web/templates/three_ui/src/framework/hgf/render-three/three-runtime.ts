@@ -122,15 +122,15 @@ export function createThreeRuntime(options: ThreeRuntimeOptions): ThreeRuntime {
     };
     rafId = requestAnimationFrame(tick);
 
-    // —— 页面隐藏时暂停，回来重置时间基准
+    // —— 页面隐藏时暂停，回来重置时间基准。
+    // 233 WebView 等容器可能在页面可见前先把 document.hidden 置为 true，
+    // 且不补发 visibilitychange；因此必须仍有 Timer/交互路径能再次 resume()。
     const onVisibility = (): void => {
-        if (document.hidden) {
+        if (document.hidden && document.visibilityState === 'hidden') {
             running = false;
             cancelAnimationFrame(rafId);
         } else {
-            running = true;
-            last = performance.now();
-            rafId = requestAnimationFrame(tick);
+            resume();
         }
     };
     document.addEventListener('visibilitychange', onVisibility);
@@ -157,9 +157,7 @@ export function createThreeRuntime(options: ThreeRuntimeOptions): ThreeRuntime {
         for (const cb of lostHandlers) cb();
     };
     const onContextRestored = (): void => {
-        running = true;
-        last = performance.now();
-        rafId = requestAnimationFrame(tick);
+        resume();
         for (const cb of restoredHandlers) cb();
     };
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
@@ -181,20 +179,23 @@ export function createThreeRuntime(options: ThreeRuntimeOptions): ThreeRuntime {
         renderer.domElement.remove();
     };
 
-    return {
+    const pause = (): void => {
+        running = false;
+        cancelAnimationFrame(rafId);
+    };
+    const resume = (): void => {
+        if (running) return;
+        running = true;
+        last = performance.now();
+        rafId = requestAnimationFrame(tick);
+    };
+
+    const runtime: ThreeRuntime = {
         renderer,
         scene,
         camera,
-        pause: () => {
-            running = false;
-            cancelAnimationFrame(rafId);
-        },
-        resume: () => {
-            if (running) return;
-            running = true;
-            last = performance.now();
-            rafId = requestAnimationFrame(tick);
-        },
+        pause,
+        resume,
         get running() {
             return running;
         },
@@ -211,4 +212,6 @@ export function createThreeRuntime(options: ThreeRuntimeOptions): ThreeRuntime {
             return () => restoredHandlers.delete(cb);
         },
     };
+
+    return runtime;
 }

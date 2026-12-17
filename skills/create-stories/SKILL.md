@@ -3,10 +3,12 @@ name: create-stories
 description: "Break a single epic into implementable story files. Reads the epic, its GDD, governing ADRs, and control manifest. Each story embeds its GDD requirement TR-ID, ADR guidance, acceptance criteria, story type, and test evidence path. Run after /create-epics for each epic."
 argument-hint: "[epic-slug | epic-path] [--review full|lean|solo]"
 user-invocable: true
-allowed-tools: Read, Glob, Grep, Write, Task, AskUserQuestion
+allowed-tools: Read, Glob, Grep, Write, Task, AskUserQuestion, Bash(node */scripts/studio.mjs config), Bash(node */scripts/studio.mjs state)
 model: sonnet
 agent: lead-programmer
 ---
+
+Read `${CLAUDE_PLUGIN_ROOT}/docs/workflow-modes.md` and resolve `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" state` first. For a short route use the matching procedure in that document and stop before the full Studio procedure below. If this action is outside the chosen route, run it only when explicitly requested.
 
 # Create Stories
 
@@ -28,8 +30,7 @@ then Core, and so on — matching the dependency order.
 ## 1. Parse Argument
 
 Extract `--review [full|lean|solo]` if present and store as the review mode
-override for this run. If not provided, read `production/review-mode.txt`
-(default `lean` if missing). This resolved mode applies to all gate spawns
+override for this run. If not provided, use `workflow.review` from the resolved state. This resolved mode applies to all gate spawns
 in this skill — apply the check pattern from `${CLAUDE_PLUGIN_ROOT}/docs/director-gates.md`
 before every gate invocation.
 
@@ -57,6 +58,13 @@ Read in full:
 > to create it. Cannot create stories until all referenced ADR files are present."
 
 Do not proceed to Step 3 until all referenced ADR files are confirmed present.
+
+**HGF-Web**: the story's "Engine" field is `HGF-Web [version]` and "Engine Notes"
+come from the ADR's `Verification Required` row (the commands that prove it) —
+there are no post-cutoff APIs to verify. Name the files the story may touch from
+the project's `AGENTS.md` "一个游戏只改这几处" table, and state explicitly that
+`src/framework/hgf/**` is off-limits. Details:
+`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §4, §5, §8.
 
 Report: "Loaded epic [name], GDD [filename], [N] governing ADRs (all confirmed present), control manifest v[date]."
 
@@ -178,6 +186,15 @@ Use `AskUserQuestion`:
 ---
 
 ## 6. Write Story Files
+
+**HGF-Web**: the Test Evidence paths in the template below are the generic ones;
+an HGF project's evidence is the template's `tests/unit/*.test.ts` run by
+`npx vitest run` in the engine root (`three_wave` has no unit tests, so its Logic
+evidence is the verify assertion), `scripts/verify.cjs` (plus `verify-save.cjs`
+for `ui_flat`) for Integration / UI / Config, and `page.screenshot()` frames under
+`shots/` for Visual/Feel. A new page or panel must add a verify assertion and a
+screenshot or the smoke goes red. Write those paths into the story. Details:
+`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §6, §7.
 
 For each story, write `production/epics/[epic-slug]/story-[NNN]-[slug].md`:
 

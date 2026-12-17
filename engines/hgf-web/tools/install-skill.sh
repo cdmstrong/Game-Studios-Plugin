@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 安装/更新 h5-game-factory skill：~/.claude/skills/h5-game-factory -> <factory>/skills/h5-game-factory
+# 安装/更新 h5-game-factory skill：~/.claude/skills/h5-game-factory -> <plugin>/skills/h5-game-factory
 #
 # 用法：
 #   bash tools/install-skill.sh              # 安装到默认 ~/.claude/skills/h5-game-factory
@@ -8,8 +8,8 @@
 
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SOURCE="$ROOT/skills/h5-game-factory"
+ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+SOURCE="$(cd -P "$ROOT/../../skills/h5-game-factory" && pwd -P)"
 TARGET="${H5_SKILLS_DIR:-$HOME/.claude/skills}/h5-game-factory"
 CHECK_ONLY=0
 

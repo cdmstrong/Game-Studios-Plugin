@@ -3,9 +3,11 @@ name: brainstorm
 description: "Guided game concept ideation — from zero idea to a structured game concept document. Uses professional studio ideation techniques, player psychology frameworks, and structured creative exploration."
 argument-hint: "[genre or theme hint, or 'open'] [--review full|lean|solo]"
 user-invocable: true
-allowed-tools: Read, Glob, Grep, Write, WebSearch, Task, AskUserQuestion
+allowed-tools: Read, Glob, Grep, Write, WebSearch, Task, AskUserQuestion, Bash(node */scripts/studio.mjs config), Bash(node */scripts/studio.mjs state)
 model: sonnet
 ---
+
+Read `${CLAUDE_PLUGIN_ROOT}/docs/workflow-modes.md` and resolve `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" state` first. For a short route use the matching procedure in that document and stop before the full Studio procedure below. If this action is outside the chosen route, run it only when explicitly requested. For Quick or Standard, explore a few pitches, then pass the chosen idea to the playable brief step. Do not generate files before HGF scaffolding.
 
 When this skill is invoked:
 
@@ -13,8 +15,7 @@ When this skill is invoked:
    `space survival`, `cozy farming`). If `open` or no argument, start from
    scratch. Also resolve the review mode (once, store for all gate spawns this run):
    1. If `--review [full|lean|solo]` was passed → use that
-   2. Else read `production/review-mode.txt` → use that value
-   3. Else → default to `lean`
+   2. Otherwise use `workflow.review` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" config`, including personal overrides. For legacy projects without Node use `production/review-mode.txt` if present, otherwise full.
 
    See `${CLAUDE_PLUGIN_ROOT}/docs/director-gates.md` for the full check pattern.
 
@@ -41,6 +42,14 @@ When this skill is invoked:
    - Build on each other — "yes, and..." responses, not "but..."
    - Use constraints as creative fuel — limitations often produce the best ideas
    - Time-box each phase — keep momentum, don't over-deliberate early
+
+   **HGF-Web scope envelope**: when the project is (or will be) HGF-Web, every
+   concept you generate must be carryable by one of the four templates at H5
+   scale — a phone-browser game, touch-first, portrait play, a core verb that
+   needs no cursor (no hover, drag-to-aim, right-click). Ideas whose fun depends
+   on a desktop control scheme or an open world are out of envelope; reshape
+   them here rather than leaving a mismatch for `/setup-engine` to discover.
+   Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §2, §10.
 
 ---
 
@@ -248,6 +257,13 @@ Ground the concept in reality:
   Options: `Godot` / `Unity` / `Unreal Engine 5` / `No preference — help me decide`
   - If they pick an engine → record it as their preference and move on. Do NOT second-guess it.
   - If "No preference" → tell them: "Run `/setup-engine` after this session — it will walk you through the full decision based on your concept and platform target." Do not make a recommendation here.
+
+**HGF-Web**: for an H5 game the platform answer is `Web / Browser` read as
+**phone browser first, desktop second** — record that in the concept, not a bare
+"Web". If the user's engine is HGF-Web (or undecided and the concept fits the
+envelope above), note the template the concept maps to and the touch constraint
+so `/setup-engine` and `/map-systems` inherit them. Details:
+`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §2, §10.
 - **Art pipeline**: What's the art style and how labor-intensive is it?
 - **Content scope**: Estimate level/area count, item count, gameplay hours
 - **MVP definition**: What's the absolute minimum build that tests "is the
@@ -329,6 +345,12 @@ If yes, generate the document using the template at `${CLAUDE_PLUGIN_ROOT}/docs/
    4. "If prototype PIVOTS: return to `/brainstorm` with the learnings and reshape the concept"
    5. "After full design and architecture, build the `/vertical-slice` to validate production readiness before committing to sprints"
 
+**HGF-Web**: the project itself is generated from a template (do not scaffold
+from an empty `src/` — see ENGINE-CHANNEL §3 for when that happens relative to
+`/setup-engine`), and the scope tiers should count the template's existing game
+loop, save, i18n and ads/IAP seams as already built. Details:
+`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §3.
+
 7. **Output a summary** with the chosen concept's elevator pitch, pillars,
    primary player type, engine recommendation, biggest risk, and file path.
 
@@ -350,10 +372,11 @@ append this notice to the current response before continuing:
 ## Recommended Next Steps
 
 After the game concept is written, follow the pre-production pipeline in order:
-1. `/setup-engine` — configure the engine and populate version-aware reference docs
-2. `/art-bible` — establish visual identity before writing any GDDs
-3. `/map-systems` — decompose the concept into individual systems with dependencies
-4. `/design-system [first-system]` — author per-system GDDs in dependency order
-5. `/create-architecture` — produce the master architecture blueprint
-6. `/architecture-review` — bootstrap TR registry and Requirements Traceability Matrix
-7. `/gate-check pre-production` — validate readiness before committing to production
+1. `/game-market-research` — **required Concept-phase step**: validate the market before committing (genre, competitors with `/game-teardown` deep-dives, per-platform sizing, positioning); feeds the concept's pillars and audience sections and is checked by `/gate-check concept`
+2. `/setup-engine` — configure the engine and populate version-aware reference docs
+3. `/art-bible` — establish visual identity before writing any GDDs
+4. `/map-systems` — decompose the concept into individual systems with dependencies
+5. `/design-system [first-system]` — author per-system GDDs in dependency order
+6. `/create-architecture` — produce the master architecture blueprint
+7. `/architecture-review` — bootstrap TR registry and Requirements Traceability Matrix
+8. `/gate-check pre-production` — validate readiness before committing to production

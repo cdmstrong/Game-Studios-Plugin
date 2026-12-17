@@ -124,6 +124,13 @@ Read all source material **before** asking the user anything.
   > "No art bible found. Run `/art-bible` first — asset specs are anchored to the art bible's visual rules and asset standards."
   Extract: Visual Identity Statement, Color System (semantic colors), Shape Language, Asset Standards (Section 8 — dimensions, formats, polycount budgets, texture resolution tiers).
 
+- **Visual direction** (if present): Read `design/art/visual-direction.md` — the
+  palette gameplay roles, shape semantics, and VFX language there are
+  inherited directly by every Generation Prompt: color choices in prompts must
+  match a palette role, effect prompts must carry the declared semantic. If it
+  is missing, note the gap and recommend `/game-visual-direction`, but do not
+  block spec authoring on it.
+
 - **Technical preferences**: Read `.studio/technical-preferences.md` — extract performance budgets and naming conventions.
 
 ### Source doc reads (by target type):
@@ -196,6 +203,8 @@ Spawn specialist agents based on review mode. **Issue all Task calls simultaneou
 ### Solo mode — skip both. Derive specs from art bible rules alone, noting that technical constraints were not validated.
 
 **Collect both responses before Phase 4.** If any conflict exists between art-director and technical-artist (e.g., art-director specifies 4K textures but technical-artist flags the engine budget requires 512px), surface it explicitly — do NOT silently resolve.
+
+**HGF-Web**: the technical-artist's engine brief changes — the engine is HGF-Web with its runtime version pinned in `engines/hgf-web/framework/hgf/HGF_VERSION.txt` (never WebSearch), there is no LOD / occlusion system and no physics backend, so LOD requirements are N/A unless the asset is a Three.js mesh used in `src/game/scene/`; every visual spec must name its final path under the project's `public/assets/` (art is copied there from `assets/art/`), fonts must be bundled, and audio stays description-only because the framework has no audio service. Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §1, §9, §11.
 
 ---
 
@@ -349,4 +358,6 @@ Every phase follows: **Identify → Confirm → Generate → Review → Approve 
 ## Recommended Next Steps
 
 - Run `/asset-spec [next-context]` to continue speccing remaining systems, levels, or characters
+- Run `/game-visual-direction` first if `design/art/visual-direction.md` does not exist — Generation Prompts inherit its palette roles and shape semantics
+- Run `/art-generate` in Production to turn the approved specs into real files — it is the single art-generation bridge (cloud API routes only)
 - Run `/asset-audit` to validate delivered assets against the written specs and identify gaps or mismatches

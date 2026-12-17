@@ -3,7 +3,7 @@ name: create-epics
 description: "Translate approved GDDs + architecture into epics — one epic per architectural module. Defines scope, governing ADRs, engine risk, and untraced requirements. Does NOT break into stories — run /create-stories [epic-slug] after each epic is created."
 argument-hint: "[system-name | layer: foundation|core|feature|presentation | all] [--review full|lean|solo]"
 user-invocable: true
-allowed-tools: Read, Glob, Grep, Write, Task, AskUserQuestion
+allowed-tools: Read, Glob, Grep, Write, Task, AskUserQuestion, Bash(node */scripts/studio.mjs config)
 model: sonnet
 agent: technical-director
 ---
@@ -30,8 +30,7 @@ will have changed.
 
 Resolve the review mode (once, store for all gate spawns this run):
 1. If `--review [full|lean|solo]` was passed → use that
-2. Else read `production/review-mode.txt` → use that value
-3. Else → default to `lean`
+2. Otherwise use `workflow.review` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" config`, including personal overrides. For legacy projects without Node use `production/review-mode.txt` if present, otherwise full.
 
 See `${CLAUDE_PLUGIN_ROOT}/docs/director-gates.md` for the full check pattern.
 
@@ -72,6 +71,13 @@ Read for in-scope systems:
 - `docs/architecture/control-manifest.md` — manifest version date from header
 - `docs/architecture/tr-registry.yaml` — for tracing requirements to ADR coverage
 - `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/[engine]/VERSION.md` — engine name, version, risk levels
+
+**HGF-Web**: read `docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` alongside
+VERSION.md, and the project's `AGENTS.md` "一个游戏只改这几处" table — an epic for
+an HGF system is scoped to those files (`src/game/domain/`, `src/game/data/`,
+pages/panels/scene, theme), not to the framework. `Engine Risk` is `LOW` for every
+HGF epic; do not carry a HIGH/MEDIUM risk over from a Godot-era ADR. Details:
+ENGINE-CHANNEL §1, §4 (same file as above).
 
 Report: "Loaded [N] GDDs, [M] ADRs, engine: [name + version]."
 

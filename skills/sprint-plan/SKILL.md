@@ -3,7 +3,7 @@ name: sprint-plan
 description: "Generates a new sprint plan or updates an existing one based on the current milestone, completed work, and available capacity. Pulls context from production documents and design backlogs."
 argument-hint: "[new|update|status] [--review full|lean|solo]"
 user-invocable: true
-allowed-tools: Read, Glob, Grep, Write, Edit, Task, AskUserQuestion
+allowed-tools: Read, Glob, Grep, Write, Edit, Task, AskUserQuestion, Bash(node */scripts/studio.mjs config)
 model: sonnet
 context: |
   !ls production/sprints/ 2>/dev/null
@@ -13,21 +13,9 @@ context: |
 
 Extract the mode argument (`new`, `update`, or `status`) and resolve the review mode (once, store for all gate spawns this run):
 1. If `--review [full|lean|solo]` was passed → use that
-2. Else read `production/review-mode.txt` → use that value
-3. Else → default to `lean`
+2. Otherwise use `workflow.review` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" config`, including personal overrides. For legacy projects without Node use `production/review-mode.txt` if present, otherwise full.
 
 See `${CLAUDE_PLUGIN_ROOT}/docs/director-gates.md` for the full check pattern.
-
-**Review mode check** (before gates run):
-- Read `production/review-mode.txt` if it exists. Use that mode.
-- If the file doesn't exist and this is a `new` sprint: use `AskUserQuestion`:
-  - Prompt: "No review mode is set. Which review depth would you like for this sprint?"
-  - Options:
-    - `[A] full — spawn all director and lead gates`
-    - `[B] lean — skip non-phase-gate director reviews (recommended for most sprints)`
-    - `[C] solo — skip all gate spawning`
-  - After selection: write `production/review-mode.txt` with the chosen mode. Say: "Review mode set to [mode] and saved to production/review-mode.txt."
-- If the file doesn't exist and this is NOT a `new` sprint (e.g., updating an existing sprint): default to `lean` silently.
 
 ---
 
@@ -98,6 +86,8 @@ For `new`:
 - [ ] Design documents updated for any deviations
 - [ ] Code reviewed and merged
 ```
+
+**HGF-Web**: the two test rows mean the HGF toolchain — `npx tsc --noEmit`, `node scripts/verify.cjs` (plus `verify-save.cjs` for `ui_flat`) against a dev server on the template's port, `npx vite build`, and domain unit tests run with vitest from the engine root (vitest is not installed in the project, and `three_wave` has none — its regression evidence is `verify.cjs`); a new page or panel is not done until its smoke assertion and screenshot exist (`rules/hgf-web/hgf-qa.md`). Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §6.
 
 For `update`:
 
@@ -273,7 +263,7 @@ After the sprint plan is written and QA plan status is resolved:
 - `/sprint-status` — check progress mid-sprint
 - `/scope-check [epic]` — verify no scope creep before implementation begins
 
-**Review mode configuration:** All director gates (producer feasibility, QA review, code review) respect the project review mode. The review mode is set in Phase 0 when the file does not exist (for `new` sprints), or can be overridden per-run with `--review full|lean|solo` as an argument. The file `production/review-mode.txt` contains one of:
+**Review mode configuration:** All director gates (producer feasibility, QA review, code review) respect the project review mode. Resolve workflow.review in Phase 0. The supported values are:
 - `lean` — skip automated director gates (default if file is absent — fastest for solo dev)
 - `full` — run all director gates as spawned sub-agents
 - `solo` — skip all gates unconditionally (single-developer, no review)

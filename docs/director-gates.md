@@ -28,8 +28,8 @@ the verdict using the **Verdict handling** rules below.
 Review intensity controls whether director gates run. It can be set globally
 (persists across sessions) or overridden per skill run.
 
-**Global config**: `production/review-mode.txt` — one word: `full`, `lean`, or `solo`.
-Set once during `/start`. Edit the file directly to change it at any time.
+**Global config**: resolved `workflow.review` in project.yaml (legacy mirror `production/review-mode.txt`) — one word: `full`, `lean`, or `solo`.
+Change it with `/project-settings workflow.review=lean`.
 
 **Per-run override**: any gate-using skill accepts `--review [full|lean|solo]` as an
 argument. This overrides the global config for that run only.
@@ -44,7 +44,7 @@ Examples:
 | Mode | What runs | Best for |
 |------|-----------|----------|
 | `full` | All gates active — every workflow step reviewed | Teams, learning users, or when you want thorough director feedback at every step |
-| `lean` | PHASE-GATEs only (`/gate-check`) — per-skill gates skipped | **Default** — solo devs and small teams; directors review at milestones only |
+| `lean` | PHASE-GATEs only (`/gate-check`) — per-skill gates skipped | **Standard default** — solo devs and small teams; directors review at milestones only |
 | `solo` | No director gates anywhere | Game jams, prototypes, maximum speed |
 
 **Check pattern — apply before every gate spawn:**
@@ -52,8 +52,7 @@ Examples:
 ```
 Before spawning gate [GATE-ID]:
 1. If skill was called with --review [mode], use that
-2. Else read production/review-mode.txt
-3. Else default to lean
+2. Else use workflow.review from the shared resolver (quick solo, standard lean, studio full unless overridden)
 
 Apply the resolved mode:
 - solo → skip all gates. Note: "[GATE-ID] skipped — Solo mode"
@@ -66,10 +65,26 @@ Apply the resolved mode:
 
 ## Invocation Pattern (copy into any skill)
 
+### Independent review in Orca projects
+
+For an enabled hybrid or orca project, use the studio-orchestrate procedure
+from the plugin root for each gate below. Supply its exact `gate_id`, the
+named director or lead role, `review_mode` when overridden, read-only
+`allowed_paths: []`, context and `implementers` (actual author host IDs).
+The router loads the gate text from this document, applies full/lean/solo
+and selects an independent enabled Codex or Gemini host. Record SKIPPED
+with the resolved mode. Surface a missing independent reviewer as a review
+gap. Keep routine gate work within the normal model allocation.
+
+On completion include `gate_verdict` in the result with the director's
+APPROVE, READY, CONCERNS, REJECT or NOT READY verdict. Use the existing
+decision rules below, including explicit acceptance of concerns and the
+strictest verdict across directors. Each independent gate needs a distinct
+job ID. Schedule batches within the configured host slots.
+
 **MANDATORY: Resolve review mode before every gate spawn.** Never spawn a gate without checking. The resolved mode is determined once per skill run:
 1. If skill was called with `--review [mode]`, use that
-2. Else read `production/review-mode.txt`
-3. Else default to `lean`
+2. Else use workflow.review from the shared resolver (quick solo, standard lean, studio full unless overridden)
 
 Apply the resolved mode:
 - `solo` → **skip all gates**. Note in output: `[GATE-ID] skipped — Solo mode`

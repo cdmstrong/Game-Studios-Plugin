@@ -9,6 +9,8 @@ import { TOKENS } from '../theme/tokens';
 import { probe } from '../probe/registry';
 import { createSaveService, restoreGame, saveNow, startAutoSave } from '../game/save-wiring';
 
+import { createRewardedSession } from '../framework/hgf/platform/rewarded';
+
 export const MainSceneKey = 'MainScene';
 
 /**
@@ -40,6 +42,17 @@ export class MainScene extends Phaser.Scene {
             state: new TycoonState(),
             toSnapshot: (s) => s.toSnapshot(),
         });
+
+        const rewards = createRewardedSession('hgf-');
+        this.registry.set('hgf:rewards', rewards);
+        const probeAds = () => { void rewards.probe(); };
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            window.removeEventListener('resize', probeAds);
+            rewards.dispose();
+            this.registry.remove('hgf:rewards');
+        });
+        window.addEventListener('resize', probeAds);
+        probeAds();
 
         this.shell = new GameShell(this, this.runtime);
         const origin = this.contentOrigin();
@@ -96,6 +109,9 @@ export class MainScene extends Phaser.Scene {
             pageCount: this.shell.pageCount,
             activeTitle: this.shell.activeTitle,
             coins: snapshot.coins,
+            // Stable across automatic sales between a tap and the next browser sample.
+            purchased: Object.values(snapshot.stock).reduce((a, b) => a + b, 0)
+                + Object.values(snapshot.sold).reduce((a, b) => a + b, 0),
             level: snapshot.level,
             day: snapshot.day,
         };

@@ -17,8 +17,7 @@ The user must approve before moving to the next step.
 ## Phase 0: Resolve Review Mode
 
 1. If `--review [mode]` was passed as an argument, use that mode.
-2. Else read `production/review-mode.txt` — use whatever is written there.
-3. Else default to `lean`.
+2. Otherwise use `workflow.review` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" config`, including personal overrides. For legacy projects without Node use `production/review-mode.txt` if present, otherwise full.
 
 Modes:
 - `full` — spawn all director and lead gates as described
@@ -122,6 +121,8 @@ Spawn the `art-director` agent with the finalized layout from Step 2:
 - Define sight-line and lighting setups per key space (these are now layout-informed, not directional)
 - Specify VFX needs that are specific to this area's layout (weather volumes, particles, atmospheric effects)
 - Flag any locations where the layout creates visual direction conflicts with the Step 1 targets — surface these as production risks
+
+**HGF-Web**: "weather volumes" and engine lighting setups have no HGF counterpart to configure — there is no engine built-in render-pipeline configuration, LOD or occlusion system — so express them as art direction plus per-frame effects in `src/game/scene/` (the only place game code may import Three) or in the Phaser page for `ui_flat`, and keep the area's asset list small enough for a phone download; each asset must land in `public/assets/` to be in the build. Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §4, §9, §10, §11.
 
 Spawn the `accessibility-specialist` agent in parallel to:
 - Review the level layout for navigation clarity (can players orient themselves without relying on color alone?)

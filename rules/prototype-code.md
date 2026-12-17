@@ -6,7 +6,9 @@ paths:
 
 # Prototype Code Standards (Relaxed)
 
-Prototypes are throwaway code for validating ideas. Standards are intentionally
+This rule covers isolated --experiment and --spike work under prototypes/**. A growable HGF playable lives in the game root under src/ and follows normal production rules from its first build.
+
+These experiments are throwaway code for validating ideas. Standards are intentionally
 relaxed to maximize iteration speed. The goal is learning, not production quality.
 
 ## What's Allowed in Prototypes

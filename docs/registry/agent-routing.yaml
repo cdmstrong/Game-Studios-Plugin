@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "orchestration": {
+    "backend": "hybrid",
+    "max_workers": 4,
+    "cross_review": true,
+    "integration_owner": "coordinator"
+  },
+  "agents": {
+    "claude": {
+      "enabled": true,
+      "max_workers": 1,
+      "model_label": "DeepSeek",
+      "model_id": null,
+      "allowed_tasks": [
+        "template_edit",
+        "fixture_fill",
+        "scripted_check"
+      ]
+    },
+    "codex": {
+      "enabled": true,
+      "max_workers": 2,
+      "model_label": "Codex"
+    },
+    "antigravity": {
+      "enabled": true,
+      "max_workers": 1,
+      "model_label": "Gemini 4 Neon Medium",
+      "routine_models": [
+        "Gemini 4 Neon Medium",
+        "Gemini 4 Carbon Medium",
+        "Gemini 4 Hydrogen Medium"
+      ],
+      "expert_policy": {
+        "models": [
+          "Claude Opus 5.5 Medium",
+          "Claude Sonnet 5.5 Medium"
+        ],
+        "selected_model": null,
+        "severity": "major",
+        "allowed_reasons": [
+          "blocked_diagnosis",
+          "core_architecture_review",
+          "key_design_review"
+        ],
+        "unattended_dispatches_per_run": 0,
+        "max_dispatches_per_issue": 1,
+        "auto_retry": false,
+        "allow_as_fallback": false
+      }
+    }
+  },
+  "routing": {
+    "coordinator": "codex",
+    "hybrid_local_check_max_ms": 10,
+    "roles": {
+      "game-designer": "antigravity",
+      "ux-designer": "antigravity",
+      "technical-director": "codex",
+      "gameplay-programmer": "codex",
+      "ui-programmer": "codex",
+      "qa-tester": "codex",
+      "qa-lead": "antigravity",
+      "playtest-reviewer": "antigravity",
+      "engine-programmer": "codex",
+      "ai-programmer": "codex",
+      "network-programmer": "codex",
+      "godot-specialist": "codex",
+      "godot-gdscript-specialist": "codex",
+      "godot-shader-specialist": "codex",
+      "unity-specialist": "codex",
+      "unity-ui-specialist": "codex",
+      "unity-shader-specialist": "codex",
+      "unreal-specialist": "codex",
+      "ue-gas-specialist": "codex",
+      "ue-blueprint-specialist": "codex",
+      "ue-umg-specialist": "codex",
+      "ue-replication-specialist": "codex"
+    },
+    "low_risk_subtasks": {
+      "template_edit": "claude",
+      "fixture_fill": "claude",
+      "scripted_check": "claude"
+    }
+  }
+}

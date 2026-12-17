@@ -3,9 +3,11 @@ name: story-readiness
 description: "Validate that a story file is implementation-ready. Checks for embedded GDD requirements, ADR references, engine notes, clear acceptance criteria, and no open design questions. Produces READY / NEEDS WORK / BLOCKED verdict with specific gaps. Use when user says 'is this story ready', 'can I start on this story', 'is story X ready to implement'."
 argument-hint: "[story-file-path or 'all' or 'sprint']"
 user-invocable: true
-allowed-tools: Read, Glob, Grep, AskUserQuestion, Task
+allowed-tools: Read, Glob, Grep, AskUserQuestion, Task, Bash(node */scripts/studio.mjs config), Bash(node */scripts/studio.mjs state)
 model: sonnet
 ---
+
+Read `${CLAUDE_PLUGIN_ROOT}/docs/workflow-modes.md` and resolve `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" state` first. For a short route use the matching procedure in that document and stop before the full Studio procedure below. If this action is outside the chosen route, run it only when explicitly requested.
 
 # Story Readiness
 
@@ -26,8 +28,7 @@ gap list for each non-ready story.
 Resolve the review mode once at startup (store for all gate spawns this run):
 
 1. If skill was called with `--review [full|lean|solo]` → use that value
-2. Else read `production/review-mode.txt` → use that value
-3. Else → default to `lean`
+2. Otherwise use `workflow.review` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" config`, including personal overrides. For legacy projects without Node use `production/review-mode.txt` if present, otherwise full.
 
 See `${CLAUDE_PLUGIN_ROOT}/docs/director-gates.md` for the full check pattern and mode definitions.
 
@@ -41,7 +42,7 @@ See `${CLAUDE_PLUGIN_ROOT}/docs/director-gates.md` for the full check pattern an
   validate that single story file.
 - **`sprint`**: read the current sprint plan from `production/sprints/` (most
   recent file), extract every story path it references, validate each one.
-- **`all`**: glob `production/epics/**/*.md`, exclude `EPIC.md` index files,
+- **`all`**: glob `production/epics/*/story-*.md`, exclude `EPIC.md` index files,
   validate every story file found.
 - **No argument**: ask the user which scope to validate.
 
@@ -135,6 +136,7 @@ items pass or are explicitly marked N/A with a stated reason.
   is likely to touch, implementation notes or a verification requirement are
   included. If the story clearly does not touch engine APIs (e.g., it is a
   pure data/config change), "N/A — no engine API involved" is acceptable.
+  **HGF-Web**: there are no post-cutoff engine APIs to flag (knowledge risk is always LOW — the runtime source is the reference), so engine notes should instead name the template layer the story touches (`src/game/domain`, `src/game/data`, `src/game/pages`, `src/game/scene`, `src/ui`, `src/theme`) and the `rules/hgf-web/*.md` rules that apply; `src/framework/hgf/**` is off-limits. Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §1, §4, §5.
 - [ ] **Control manifest rules noted**: Relevant layer rules from the control
   manifest are referenced, OR "N/A — manifest not yet created" is stated.
   This item auto-passes if `docs/architecture/control-manifest.md` does not

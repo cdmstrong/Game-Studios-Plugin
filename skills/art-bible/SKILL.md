@@ -3,16 +3,17 @@ name: art-bible
 description: "Guided, section-by-section Art Bible authoring. Creates the visual identity specification that gates all asset production. Run after /brainstorm is approved and before /map-systems or any GDD authoring begins."
 argument-hint: "[--review full|lean|solo]"
 user-invocable: true
-allowed-tools: Read, Glob, Grep, Write, Edit, Task, AskUserQuestion
+allowed-tools: Read, Glob, Grep, Write, Edit, Task, AskUserQuestion, Bash(node */scripts/studio.mjs config), Bash(node */scripts/studio.mjs state)
 model: sonnet
 ---
+
+Read `${CLAUDE_PLUGIN_ROOT}/docs/workflow-modes.md` and resolve `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" state` first. For a short route use the matching procedure in that document and stop before the full Studio procedure below. If this action is outside the chosen route, run it only when explicitly requested.
 
 ## Phase 0: Parse Arguments and Context Check
 
 Resolve the review mode (once, store for all gate spawns this run):
 1. If `--review [full|lean|solo]` was passed → use that
-2. Else read `production/review-mode.txt` → use that value
-3. Else → default to `lean`
+2. Otherwise use `workflow.review` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" config`, including personal overrides. For legacy projects without Node use `production/review-mode.txt` if present, otherwise full.
 
 See `${CLAUDE_PLUGIN_ROOT}/docs/director-gates.md` for the full check pattern.
 
@@ -52,6 +53,12 @@ Section | Status
 If the file does not exist, this is a fresh authoring session — proceed normally.
 
 Read `.studio/technical-preferences.md` if it exists — extract performance budgets and engine for asset standard constraints.
+
+**HGF-Web**: the engine facts that constrain the bible are in
+`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §9–§10 —
+art ships as files under `public/assets/`, fonts must be bundled (a browser has
+no system-font fallback; the templates already package Noto Sans SC), and there
+is no framework audio service. Read §9 before authoring sections 7 and 8.
 
 ---
 
@@ -163,6 +170,14 @@ Collect both. If they conflict (e.g., art-director wants elaborate diegetic UI b
 
 Write the approved section to file.
 
+**HGF-Web**: typography direction must name a font that can be packaged with the
+build (the template ships `public/fonts/NotoSansSC-{Regular,Bold}.otf` via
+`@font-face`); a direction that relies on a system font will render as tofu in a
+browser. UI colour and size decisions land in `src/theme/tokens.ts` (or the
+React templates' `@theme` block), so the palette here is the source those tokens
+are filled from — no literal colour values in components. Details:
+`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §5, §9.
+
 ### Section 8: Asset Standards
 
 **Agent delegation**: Spawn in parallel:
@@ -170,6 +185,14 @@ Write the approved section to file.
 - **`technical-artist`**: Engine-specific hard constraints — poly count budgets per asset category, texture memory limits, material slot counts, importer constraints, anything from the performance budgets in `.studio/technical-preferences.md`
 
 If any art preference conflicts with a technical constraint (e.g., art-director wants 4K textures but performance budget requires 2K for mobile), resolve the conflict explicitly — note both the ideal and the constrained standard, and explain the tradeoff. Ambiguity in asset standards is where production costs are born.
+
+**HGF-Web**: the hard constraints are delivery constraints, not importer
+constraints — the game is downloaded by a phone, so total asset weight and
+first-screen payload are the budget; assets are files served from
+`public/assets/` (never imported by `domain/`); there is no importer, no LOD
+system and no engine audio service, so LOD tiers and audio pipeline settings do
+not apply. State the per-asset weight ceiling and the font packaging rule here.
+Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §9, §10, §11.
 
 Write the approved section to file.
 

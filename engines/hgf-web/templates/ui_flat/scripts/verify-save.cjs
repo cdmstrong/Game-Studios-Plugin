@@ -20,6 +20,9 @@ async function main() {
     const { chromium } = require('playwright');
     const browser = await openBrowser(chromium);
     const page = await browser.newPage({ viewport: { width: 720, height: 1280 }, deviceScaleFactor: 1 });
+    const pageErrors = [], consoleErrors = [];
+    page.on('pageerror', e => pageErrors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
 
     const checks = [];
     const check = (name, ok, detail) => {
@@ -49,7 +52,7 @@ async function main() {
         await page.waitForTimeout(220);
     }
     const afterBuy = await page.evaluate(() => window.__SPIKE_UI_FLAT__);
-    check('买入后金币下降', afterBuy.coins < 100, `coins=${afterBuy.coins}`);
+    check('买入十五份', afterBuy.purchased === 15, `coins=${afterBuy.coins}`);
 
     // 等自动存盘（5s 间隔）+ 强制写一次
     await page.waitForTimeout(5600);
@@ -67,15 +70,20 @@ async function main() {
     const restored = await page.evaluate(() => window.__SPIKE_UI_FLAT__);
     check(
         '刷新后恢复进度',
-        restored.coins >= afterBuy.coins,
+        restored.purchased === afterBuy.purchased && restored.coins >= afterBuy.coins,
         `刷新前 ${afterBuy.coins} → 刷新后 ${restored.coins}（含离线收益）`,
     );
     check('恢复后页面仍在', restored.pageCount === 3, `页面 ${restored.pageCount} 个`);
 
-    const failed = checks.filter((c) => !c.ok).length;
-    console.log(`\n总计：${failed === 0 ? '✅ 全部通过' : `❌ ${failed} 项失败`}`);
     await browser.close();
-    process.exit(failed === 0 ? 0 : 1);
+    const failed = checks.filter(c => !c.ok).length;
+    const ok = checks.length > 0 && !failed && !pageErrors.length && !consoleErrors.length;
+    for (const message of [...pageErrors, ...consoleErrors].slice(0, 8)) console.error(message);
+    console.log('STUDIO_VERIFY ' + JSON.stringify({
+        checks: checks.length, failed, pageErrors: pageErrors.length, consoleErrors: consoleErrors.length,
+    }));
+    console.log(ok ? '✅ 全部通过' : '❌ 断言或浏览器检查未通过');
+    process.exitCode = ok ? 0 : 1;
 }
 
 main().catch((e) => {

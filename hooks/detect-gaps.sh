@@ -7,6 +7,12 @@
 # Exit on error for debugging (but don't fail the session)
 set +e
 
+if [ -f project.yaml ]; then
+  cli="$(cd "$(dirname "$0")/../scripts" && pwd)/studio.mjs"
+  route=$(node "$cli" summary 2>&1) || { echo "Check studio config: $route"; exit 0; }
+  echo "$route"
+  case "$route" in studio/*) ;; *) exit 0 ;; esac
+fi
 echo "=== Checking for Documentation Gaps ==="
 
 # --- Check 0: Fresh project detection (suggests /start) ---

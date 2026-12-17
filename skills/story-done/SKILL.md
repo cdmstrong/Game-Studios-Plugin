@@ -7,6 +7,8 @@ allowed-tools: Read, Glob, Grep, Bash, Write, Edit, AskUserQuestion, Task
 model: sonnet
 ---
 
+Read `${CLAUDE_PLUGIN_ROOT}/docs/workflow-modes.md` and resolve `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" state` first. For a short route use the matching procedure in that document and stop before the full Studio procedure below. If this action is outside the chosen route, run it only when explicitly requested. For a grown HGF game also run `verify-game` after implementation and require fresh `evidence-check` and replay PASS before closing. Record actual files changed and review provenance.
+
 # Story Done
 
 This skill closes the loop between design and implementation. Run it at the end
@@ -23,8 +25,7 @@ forgotten, and the story file reflects actual completion status.
 
 Resolve the review mode (once, store for all gate spawns this run):
 1. If `--review [full|lean|solo]` was passed → use that
-2. Else read `production/review-mode.txt` → use that value
-3. Else → default to `lean`
+2. Otherwise use `workflow.review` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" config`, including personal overrides. For legacy projects without Node use `production/review-mode.txt` if present, otherwise full.
 
 See `${CLAUDE_PLUGIN_ROOT}/docs/director-gates.md` for the full check pattern.
 
@@ -182,6 +183,8 @@ If none: flag as **ADVISORY** — "No smoke check report found. Run `/smoke-chec
 to the story header to enable test evidence gate enforcement in future stories."
 
 Any BLOCKING test evidence gap prevents the COMPLETE verdict in Phase 6.
+
+**HGF-Web**: "run it via Bash" means the HGF toolchain — `npx tsc --noEmit`, `node scripts/verify.cjs` (plus `verify-save.cjs` for `ui_flat`) against a dev server on the template's port, and `npx vite build`; domain unit tests run with vitest from the engine root because vitest is not installed in the project, and `three_wave` has none. A Visual/Feel or UI screenshot is a `page.screenshot()` PNG under `shots/`. A story that adds a page or panel is not COMPLETE until `scripts/verify.cjs` asserts it and a screenshot exists. Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §6, §7.
 
 ---
 

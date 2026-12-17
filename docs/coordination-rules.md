@@ -12,7 +12,36 @@
 5. **No Unilateral Cross-Domain Changes**: An agent must never modify files
    outside its designated directories without explicit delegation.
 
-## Model Tier Assignment
+## Opt-in Orca routing for dev-story and team-qa
+
+Use [the registry](registry/agent-routing.yaml) as the initial project
+configuration. A missing file or `native` preserves original delegation.
+With hybrid or orca the host policy overrides the native model tiers below.
+See [the implementation guide](orca-orchestration-plan.md) and
+[the coordinator skill](../skills/studio-orchestrate/SKILL.md).
+
+- Codex coordinates, implements and reviews technical changes. Use
+  `task_type: standard` and a registered role. Gemini handles design,
+  UX and QA. For qa-lead and playtest-reviewer supply `implementers`
+  as the nonempty list of implementing host IDs. Do not sign off one's own work.
+- Claude Code runs DeepSeek only for `template_edit`, `fixture_fill` or
+  `scripted_check` with risk low, local_only true, changes_contract false,
+  an example path in context, a fixed check and an expected result.
+  Limit edits to four exact files per subtask. Scripted checks are read-only.
+  The coordinator must verify classification, tests and file scope.
+- Hybrid may keep a read-only `qa-tester` scripted check local when its
+  measured `previous_check_ms` is positive and within
+  `routing.hybrid_local_check_max_ms` (10 ms in new configs, off if absent
+  or zero). Explicit agent and child-worktree requests retain their route.
+  `LOCAL` means the coordinator still has to perform and document the check.
+  An observation cannot replace independent review.
+- Opus and Sonnet share a zero-default budget. Only use `expert_review`
+  with severity major, stable issue_id, reason from the registry, supporting
+  context, attempts and decision. Read-only, one expert per issue. Require
+  a configured selected_model and positive per-Run budget for any automated
+  dispatch. Never reclassify routine work to bypass model availability.
+
+## Model Tier Assignment (native)
 
 Skills and agents are assigned to model tiers based on task complexity:
 

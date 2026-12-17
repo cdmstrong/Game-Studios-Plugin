@@ -6,7 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "verify": "node scripts/verify.cjs"
+    "verify": "node scripts/verify.cjs",
+    "test": "vitest run",
+    "verify:release": "node docs/phaser-h5-release/scripts/verify-local.mjs",
+    "pack:tap": "node docs/phaser-h5-release/scripts/pack-taptap.mjs hgf",
+    "pack:233": "node docs/phaser-h5-release/scripts/pack-233.mjs hgf"
   },
   "dependencies": {
     "phaser": "^4.2.1",
@@ -15,6 +19,7 @@
   "devDependencies": {
     "playwright": "^1.65.1",
     "typescript": "^5.7.3",
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "vitest": "^3.2.6"
   }
 }

@@ -20,8 +20,7 @@ The user must approve before moving to the next phase.
 ## Phase 0: Resolve Review Mode
 
 1. If `--review [mode]` was passed as an argument, use that mode.
-2. Else read `production/review-mode.txt` — use whatever is written there.
-3. Else default to `lean`.
+2. Otherwise use `workflow.review` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" config`, including personal overrides. For legacy projects without Node use `production/review-mode.txt` if present, otherwise full.
 
 Modes:
 - `full` — spawn all director and lead gates as described
@@ -76,6 +75,8 @@ Delegate to **economy-designer**:
 - Define pity timer mechanics and bad-luck protection for any random elements
 - Verify no pay-to-win items in premium track
 - Output: economy design doc with reward tables, pricing, and currency flow
+
+**HGF-Web**: the reward track has to be deliverable through the HGF monetization gates — ad rewards are granted only via `RewardGate.claim()` (never from `outcome === 'completed'`), purchases are delivered by `deliverOnce()` looking only at `resultCode`, and every grant must be idempotent because a callback can repeat; a season that pays out on a raw ad callback is out of spec. Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §5.
 
 ### Phase 4: Analytics and Success Metrics (parallel with Phase 3)
 Delegate to **analytics-engineer**:

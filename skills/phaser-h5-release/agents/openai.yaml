@@ -1,0 +1,4 @@
+interface:
+  display_name: "Phaser H5 游戏开发与双渠道交付"
+  short_description: "Phaser 游戏开发、激励广告、真机测试与 TapTap、233 发布"
+  default_prompt: "使用 $phaser-h5-release 整理当前项目并按需求完成开发、验证或发布准备。"

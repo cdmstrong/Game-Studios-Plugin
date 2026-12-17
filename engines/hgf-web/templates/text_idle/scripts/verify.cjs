@@ -13,9 +13,10 @@ async function main() {
     try { browser = await chromium.launch({ headless: true, channel: 'chrome' }); }
     catch { browser = await chromium.launch({ headless: true }); }
 
-    const page = await browser.newPage({ viewport: { width: 420, height: 860 }, deviceScaleFactor: 2 });
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
+    const page = await browser.newPage({ hasTouch: true, viewport: { width: 420, height: 860 }, deviceScaleFactor: 2 });
+    const pageErrors = [], consoleErrors = [];
+    page.on('pageerror', e => pageErrors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
 
     const checks = [];
     const check = (name, ok, detail) => {
@@ -52,7 +53,7 @@ async function main() {
 
     // —— 施政：点「减税惠民」
     const coinsBefore = await readCoins(page);
-    await page.click('[data-testid="policy-tax_cut"]', { force: true });
+    await page.tap('[data-testid="policy-tax_cut"]');
     await page.waitForTimeout(300);
     const row = await page.evaluate(() => {
         const el = document.querySelector('[data-testid="policy-tax_cut"]');
@@ -98,15 +99,16 @@ async function main() {
     const coinsAfterReload = await readCoins(page);
     check('刷新：恢复进度', coinsAfterReload >= coinsBeforeReload - 20, `${coinsBeforeReload} → ${coinsAfterReload} 万（含离线结算）`);
 
-    if (errors.length) {
-        console.log(`⚠️ 页面错误 ${errors.length} 条`);
-        for (const e of errors.slice(0, 5)) console.log(`   ${e}`);
-    }
-
-    const failed = checks.filter((c) => !c.ok).length;
-    console.log(`\n总计：${failed === 0 ? '✅ 全部通过' : `❌ ${failed} 项失败`}`);
     await browser.close();
-    process.exit(failed === 0 ? 0 : 1);
+    const failed = checks.filter(c => !c.ok).length;
+    const ok = checks.length > 0 && !failed && !pageErrors.length && !consoleErrors.length;
+    for (const message of [...pageErrors, ...consoleErrors].slice(0, 8)) console.error(message);
+    console.log('STUDIO_VERIFY ' + JSON.stringify({
+        touch: checks.some(c => c.name === "施政：减税已实施" && c.ok),
+        checks: checks.length, failed, pageErrors: pageErrors.length, consoleErrors: consoleErrors.length,
+    }));
+    console.log(ok ? '✅ 全部通过' : '❌ 断言或浏览器检查未通过');
+    process.exitCode = ok ? 0 : 1;
 }
 
 async function readCoins(page) {

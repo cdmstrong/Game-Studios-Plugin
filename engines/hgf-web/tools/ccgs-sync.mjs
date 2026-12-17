@@ -26,7 +26,7 @@ import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const CCGS_DIR = path.join(ROOT, 'ccgs');
+const CCGS_DIR = path.resolve(process.env.CCGS_SOURCE || path.join(ROOT, 'ccgs'));
 const LOCK_TEMPLATE = path.join(ROOT, 'templates', 'framework-lock.json');
 const HGF_FRAMEWORK_DIR = path.join(ROOT, 'framework', 'hgf');
 const HGF_VERSION_FILE = path.join(HGF_FRAMEWORK_DIR, 'HGF_VERSION.txt');

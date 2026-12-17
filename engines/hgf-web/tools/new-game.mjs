@@ -12,9 +12,11 @@
  *   - 新项目一落地就有自己的 AGENTS.md，AI 派活时先读它
  */
 
-import { cp, mkdir, readFile, readdir, writeFile, stat } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { tmpdir } from 'node:os';
+import { inspectTarget, installTemplate } from './scaffold.mjs';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -25,14 +27,11 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const TEMPLATES = path.join(ROOT, 'templates');
 const FRAMEWORK = path.join(ROOT, 'framework', 'hgf');
 const VERSION_FILE = path.join(FRAMEWORK, 'HGF_VERSION.txt');
-const CCGS_DIR = path.join(ROOT, 'ccgs');
-const CCGS_SYNC = path.join(ROOT, 'tools', 'ccgs-sync.mjs');
 
 /** 每个模板的元信息：决定生成哪些文件、AGENTS.md 写什么 */
 const TEMPLATE_META = {
     ui_flat: {
         label: '扁平皮 · Phaser 4 + RexUI（形态 1）',
-        renderers: ['phaser'],
         /** 该模板需要的框架子目录；不在列表里的会被裁掉 */
         keepFrameworkDirs: ['render-phaser', 'ui-rex'],
         stateFile: 'src/game/domain/tycoon-state.ts',
@@ -47,7 +46,6 @@ const TEMPLATE_META = {
     },
     text_idle: {
         label: '纯文字皮 · React DOM（形态 5，零引擎）',
-        renderers: [],
         keepFrameworkDirs: ['ui-react'],
         stateFile: 'src/game/domain/mayor-state.ts',
         pageDir: null,
@@ -61,7 +59,6 @@ const TEMPLATE_META = {
     },
     three_ui: {
         label: '3D 展示皮 · Three + React DOM（形态 3）',
-        renderers: ['three', 'react'],
         keepFrameworkDirs: ['render-three', 'ui-react'],
         stateFile: 'src/game/domain/shop-state.ts',
         pageDir: null,
@@ -75,7 +72,6 @@ const TEMPLATE_META = {
     },
     three_wave: {
         label: '波次射击皮 · Three + React DOM（形态 3/4，含 BOSS/冰冻/击退）',
-        renderers: ['three', 'react'],
         keepFrameworkDirs: ['render-three', 'ui-react'],
         stateFile: 'src/game/domain/highway-state.ts',
         pageDir: null,
@@ -93,7 +89,7 @@ const TEMPLATE_META = {
 const SKIP = new Set(['node_modules', 'dist', 'shots', '.git', '.DS_Store', 'package-lock.json', 'hgf_lock.json']);
 
 function parseArgs(argv) {
-    const args = { template: 'ui_flat', out: null, name: null, git: true, ccgs: false, profile: null };
+    const args = { template: 'ui_flat', out: null, name: null, git: true };
     for (let i = 0; i < argv.length; i += 1) {
         const key = argv[i];
         const next = argv[i + 1];
@@ -106,13 +102,16 @@ function parseArgs(argv) {
         } else if (key === '--name') {
             args.name = next;
             i += 1;
-        } else if (key === '--no-git') {
-            args.git = false;
         } else if (key === '--ccgs') {
             args.ccgs = true;
         } else if (key === '--profile') {
+            if (!['minimal', 'standard', 'full'].includes(next)) throw new Error('未知 CCGS profile');
             args.profile = next;
             i += 1;
+        } else if (key === '--check' || key === '--dry-run') {
+            args.check = true;
+        } else if (key === '--no-git') {
+            args.git = false;
         }
     }
     return args;
@@ -165,7 +164,7 @@ async function replaceInTree(dir, replacements) {
 }
 
 /** 框架里所有"按形态取舍"的子目录 */
-const ALL_RENDERER_DIRS = ['render-phaser', 'render-three', 'ui-react', 'ui-rex'];
+const ALL_RENDERER_DIRS = ['render-phaser', 'render-three', 'render-babylon', 'ui-react', 'ui-rex'];
 
 /**
  * 保留某基座目录时，里面这些文件也要删（引擎专属）。
@@ -175,8 +174,21 @@ const ALL_RENDERER_DIRS = ['render-phaser', 'render-three', 'ui-react', 'ui-rex'
  */
 const ENGINE_ONLY_FILES = ['ui-react/three-host.tsx'];
 
+/**
+ * lock 里的 `renderers` 必须是**框架目录名**，不是引擎名。
+ *
+ * 历史坑：这里曾写过 `['three', 'react']`（引擎名），而 `hgf-sync.mjs` 的
+ * `detectRenderers()` 只认目录名，过滤后得到 `[]`，于是新项目第一次
+ * `hgf-sync` 就把 `render-three` 删了，`ui-react/three-host.tsx` 还 import 着它。
+ *
+ * `keepFrameworkDirs` 本身就是这份词汇的子集，所以 lock 直接抄它，
+ * 不再单独维护第二个列表——两个列表就是上次漂移的来源。
+ */
+function lockRenderersOf(meta) {
+    return [...meta.keepFrameworkDirs];
+}
+
 async function copyFramework(targetDir, meta) {
-    const { rm } = await import('node:fs/promises');
     const dst = path.join(targetDir, 'src', 'framework', 'hgf');
     await mkdir(path.dirname(dst), { recursive: true });
 
@@ -205,7 +217,6 @@ async function copyFramework(targetDir, meta) {
 }
 
 async function removeMatching(dir, pattern) {
-    const { rm } = await import('node:fs/promises');
     const entries = await readdir(dir, { withFileTypes: true });
     for (const entry of entries) {
         const full = path.join(dir, entry.name);
@@ -223,15 +234,15 @@ function buildAgents(meta, name, version, templateId) {
         '',
         '## 先读什么',
         '',
-        `- 工厂里的 \`docs/00-框架方案.md\`：分层与形态判断`,
-        `- 工厂里的 \`docs/${meta.doc}.md\`：这个模板的实测结论`,
+        `- plugin 内 \`engines/hgf-web/docs/00-框架方案.md\`：分层与形态判断`,
+        `- plugin 内 \`engines/hgf-web/docs/${meta.doc}.md\`：这个模板的实测结论`,
         '- 本文件：你只该改哪几个文件',
         '',
         '## 一个游戏只改这几处',
         '',
         '| 位置 | 管什么 |',
         '|---|---|',
-        `| \`src/game/data/**\`（\`game-data.ts\` 为聚合入口） | ${meta.domainDesc} |`,
+        `| \`src/game/data/**\` | ${meta.domainDesc} |`,
         `| \`${meta.stateFile}\` | 玩法规则、\`do_*\`、存档字段 |`,
     ];
 
@@ -248,9 +259,9 @@ function buildAgents(meta, name, version, templateId) {
     lines.push('2. **UI 不改状态**：只 `dispatch(command)`，状态变了由框架同步。');
     lines.push('3. **数字走 `formatNumber()`**，不自己拼万/亿。');
     lines.push('4. **颜色字号只从主题出**（`theme/tokens.ts` 或 Tailwind `@theme`），不写字面色值。');
-    lines.push('5. **不改 `src/framework/hgf/`**。要改 → 回工厂改 → `tools/hgf-sync.mjs <本项目>`。');
+    lines.push('5. **不改 `src/framework/hgf/`**。要改 → 回 plugin 的 `engines/hgf-web/` 改 → `tools/hgf-sync.mjs <本项目>`。');
     lines.push('6. **存档加字段不用迁移**；改字段名/语义必须写迁移并升 `VERSION`。');
-    lines.push('7. **`src/game/data/**` 运行时只读**；`game-data.ts` 只做聚合导出，不许在规则代码里改数据模块。');
+    lines.push('7. **游戏数据只读**，game-data.ts 只做聚合导出。');
     lines.push('8. **多语言走 i18n 包装**：中文原文作 key，新增文案补 `src/game/i18n-dict.ts`，数字走 `fmt()`。');
     lines.push('9. **改完跑测试**：`npx vitest run` + 下面的 verify，红了不许提交。');
     lines.push('');
@@ -265,7 +276,7 @@ function buildAgents(meta, name, version, templateId) {
     lines.push('## 同步框架');
     lines.push('');
     lines.push('```bash');
-    lines.push('# 在工厂里执行');
+    lines.push('# 在 plugin 的 engines/hgf-web/ 里执行');
     lines.push(`node tools/hgf-sync.mjs ${path.relative(ROOT, '.') === '' ? '' : ''}<本项目路径> --check   # 只看有没有漂移`);
     lines.push(`node tools/hgf-sync.mjs <本项目路径>                    # 覆盖到最新框架`);
     lines.push('```');
@@ -282,11 +293,11 @@ async function main() {
     const args = parseArgs(process.argv.slice(2));
 
     if (!args.out || !args.name) {
-        console.error(`用法：node tools/new-game.mjs --template <${Object.keys(TEMPLATE_META).join('|')}> --out <目录> --name "游戏名"`);
+        console.error(`用法：node tools/new-game.mjs --template <${Object.keys(TEMPLATE_META).join('|')}> --out <目录> --name "游戏名" [--check] [--no-git]`);
         process.exit(2);
     }
 
-    const meta = TEMPLATE_META[args.template];
+    const meta = Object.hasOwn(TEMPLATE_META, args.template) && TEMPLATE_META[args.template];
     if (!meta) {
         console.error(`未知模板：${args.template}。可选：${Object.keys(TEMPLATE_META).join(', ')}`);
         process.exit(2);
@@ -298,74 +309,41 @@ async function main() {
         process.exit(2);
     }
 
-    const outDir = path.resolve(args.out);
-    if (existsSync(outDir) && (await stat(outDir)).isDirectory()) {
-        const entries = await readdir(outDir);
-        if (entries.length > 0) {
-            console.error(`目标目录非空：${outDir}\n请换一个目录，或先自行清空。`);
-            process.exit(2);
-        }
+    if (args.profile && !args.ccgs) throw new Error('--profile 需要 --ccgs');
+    if (args.ccgs && !existsSync(path.join(process.env.CCGS_SOURCE || path.join(ROOT, 'ccgs'), '.git'))) {
+        throw new Error('请设置 CCGS_SOURCE 指向本地 CCGS Git 仓库');
     }
-
+    const outDir = path.resolve(args.out);
+    if (outDir === ROOT || outDir === path.resolve(ROOT, '../..')) throw Error('请使用插件以外的项目目录');
+    const kind = inspectTarget(outDir, args.template);
+    if (kind === 'hgf') {
+        console.log('复用已有 HGF 工程，保留源码、配置和版本锁：' + outDir);
+        return;
+    }
+    if (kind === 'project') {
+        const init = path.resolve(ROOT, '../../skills/game-studios-init/scripts/init_workspace.sh');
+        console.log('检测到已有工程，只接入 Game Studios，保留现有游戏，不生成 HGF 模板。');
+        const { stdout } = await execFileAsync('bash', [init, outDir, ...(args.check ? ['--check'] : [])]);
+        process.stdout.write(stdout);
+        return;
+    }
     const version = (await readFile(VERSION_FILE, 'utf8')).trim();
     const slug = path.basename(outDir);
-
-    console.log(`新建 ${args.template} → ${outDir}`);
-
-    // 1. 复制模板（跳过框架与产物）
-    await copyTree(templateDir, outDir, { skipFramework: true });
-    console.log('  模板文件已复制');
-
-    // 2. 框架从工厂根拷
-    await copyFramework(outDir, meta);
-    console.log('  框架已同步');
-
-    // 2.5 把 tsconfig.base.json 一起拷过来：模板里的 `extends: ../../tsconfig.base.json`
-    // 脱离工厂目录就失效了（实测报 "Cannot read file"）
-    await cp(path.join(ROOT, 'tsconfig.base.json'), path.join(outDir, 'tsconfig.base.json'));
-    await replaceInTree(outDir, { '../../tsconfig.base.json': './tsconfig.base.json' });
-    console.log('  tsconfig.base.json 已随项目复制');
-
-    // 3. 替换名字
-    await replaceInTree(outDir, {
-        '{{GAME_NAME}}': args.name,
-        'ui-flat-template': slug,
-        'three-ui-template': slug,
-        'three-wave-template': slug,
-        'ui_flat · 我的小店': args.name,
-        'three_ui · 我的小店': args.name,
-    });
-    console.log('  项目名已替换');
-
-    // 4. 写 lock
-    const lock = {
-        frameworkVersion: version,
-        template: args.template,
-        templateLabel: meta.label,
-        renderers: meta.renderers,
-        syncedAt: new Date().toISOString().slice(0, 10),
-        source: 'h5-game-factory/framework/hgf',
-    };
-    await writeFile(path.join(outDir, 'hgf_lock.json'), `${JSON.stringify(lock, null, 2)}\n`, 'utf8');
-
-    // 5. 写 AGENTS.md
-    await writeFile(path.join(outDir, 'AGENTS.md'), buildAgents(meta, args.name, version, args.template), 'utf8');
-    console.log('  AGENTS.md 已生成');
-
-    // 5.5 可选：把 CCGS 开发框架安装到新项目根目录
-    if (args.ccgs) {
-        if (!existsSync(path.join(CCGS_DIR, '.git'))) {
-            console.error('  CCGS submodule 未初始化，无法安装。请先运行 git submodule update --init --recursive');
-            process.exit(2);
-        }
-        const ccgsArgs = [CCGS_SYNC, outDir];
-        if (args.profile) ccgsArgs.push('--profile', args.profile);
-        await execFileAsync(process.execPath, ccgsArgs, { cwd: ROOT, stdio: 'inherit' });
-        console.log('  CCGS 已安装到项目根目录');
+    if (!slug) throw Error('请指定项目目录');
+    // All pruning and string replacements run on a private tree, including for --check.
+    const temp = await mkdtemp(path.join(tmpdir(), 'hgf-new-'));
+    try {
+        const stage = path.join(temp, slug);
+        await generate(stage, templateDir, args, meta, version, slug);
+        installTemplate(stage, outDir, args.check);
+    } finally {
+        await rm(temp, { recursive: true, force: true });
     }
+    if (args.check) return;
+    if (kind !== 'empty') console.log('  已保留原目录内容，跳过 Git 初始化、暂存和提交');
 
     // 6. git init
-    if (args.git) {
+    if (args.git && kind === 'empty') {
         try {
             await execFileAsync('git', ['init', '-q'], { cwd: outDir });
             await execFileAsync('git', ['add', '-A'], { cwd: outDir });
@@ -380,15 +358,61 @@ async function main() {
         }
     }
 
-    if (args.ccgs) {
-        console.log('  CCGS 已安装；版本锁定在 docs/framework-lock.json');
-    }
     console.log('');
     console.log('下一步：');
-    console.log(`  cd ${path.relative(process.cwd(), outDir)}`);
+    if (outDir !== process.cwd()) console.log(`  cd ${JSON.stringify(outDir)}`);
     console.log('  npm install');
     console.log(`  npx vite --port ${meta.devPort}`);
     console.log(`  ${meta.verify[0]}`);
+}
+
+async function generate(stage, templateDir, args, meta, version, slug) {
+    // 1. 复制模板（跳过框架与产物）
+    await copyTree(templateDir, stage, { skipFramework: true });
+
+    // 2. 框架从工厂根拷
+    await copyFramework(stage, meta);
+
+    // 2.5 把 tsconfig.base.json 一起拷过来：模板里的 `extends: ../../tsconfig.base.json`
+    // 脱离工厂目录就失效了（实测报 "Cannot read file"）
+    await cp(path.join(ROOT, 'tsconfig.base.json'), path.join(stage, 'tsconfig.base.json'));
+    await replaceInTree(stage, { '../../tsconfig.base.json': './tsconfig.base.json' });
+
+    // 3. 替换名字
+    await replaceInTree(stage, {
+        '{{GAME_NAME}}': args.name,
+        'text-idle-template': slug,
+        'ui-flat-template': slug,
+        'three-ui-template': slug,
+        'three-wave-template': slug,
+        'ui_flat · 我的小店': args.name,
+        'three_ui · 我的小店': args.name,
+    });
+
+    // The plugin owns the release skill. Export real files so games remain portable.
+    if (args.template === 'ui_flat') {
+        await copyTree(path.resolve(ROOT, '../../skills/phaser-h5-release'),
+            path.join(stage, 'docs/phaser-h5-release'));
+    }
+
+    // 4. 写 lock
+    const lock = {
+        frameworkVersion: version,
+        template: args.template,
+        templateLabel: meta.label,
+        renderers: lockRenderersOf(meta),
+        syncedAt: new Date().toISOString().slice(0, 10),
+        source: 'Game-Studios-Plugin/engines/hgf-web/framework/hgf',
+    };
+    await writeFile(path.join(stage, 'hgf_lock.json'), `${JSON.stringify(lock, null, 2)}\n`, 'utf8');
+
+    // 5. 写 AGENTS.md
+    await writeFile(path.join(stage, 'AGENTS.md'), buildAgents(meta, args.name, version, args.template), 'utf8');
+
+    if (args.ccgs) {
+        const profile = args.profile ? ['--profile', args.profile] : [];
+        await execFileAsync(process.execPath, [path.join(ROOT, 'tools', 'ccgs-sync.mjs'), stage, ...profile]);
+    }
 }
 
 main().catch((error) => {

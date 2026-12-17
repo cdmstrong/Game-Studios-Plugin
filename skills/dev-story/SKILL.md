@@ -7,6 +7,8 @@ allowed-tools: Read, Glob, Grep, Write, Bash, Task, AskUserQuestion
 model: sonnet
 ---
 
+Read `${CLAUDE_PLUGIN_ROOT}/docs/workflow-modes.md` and resolve `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" state` first. For a short route use the matching procedure in that document and stop before the full Studio procedure below. If this action is outside the chosen route, run it only when explicitly requested. For a grown HGF game also run `verify-game` after implementation and require fresh `evidence-check` and replay PASS before closing. Record actual files changed and review provenance.
+
 # Dev Story
 
 This skill bridges planning and code. It reads a story file in full, assembles
@@ -35,7 +37,7 @@ drives implementation to completion — including writing the test.
 **If no argument**: check `production/session-state/active.md` for the active
 story. If found, confirm: "Continuing work on [story title] — is that correct?"
 If not found, ask: "Which story are we implementing?" Glob
-`production/epics/**/*.md` and list stories with Status: Ready.
+`production/epics/*/story-*.md` and list stories with Status: Ready.
 
 ---
 
@@ -99,7 +101,7 @@ If [C]: stop. Do not spawn any agent. Let the user review and re-run `/dev-story
 
 After extracting the **Dependencies** list from the story file, validate each:
 
-1. Glob `production/epics/**/*.md` to find each dependency story file.
+1. Glob `production/epics/*/story-*.md` to find each dependency story file.
 2. Read its `Status:` field.
 3. If any dependency has Status other than `Complete` or `Done`:
    - Use `AskUserQuestion`:
@@ -135,6 +137,19 @@ Silently update two things before spawning any agent:
 
 ## Phase 3: Route to the Right Programmer
 
+**Delegation override for Phases 3–7.** If `.studio/orchestration.yaml` is
+absent or native, keep the Task instructions below. With hybrid or orca,
+read `${CLAUDE_PLUGIN_ROOT}/skills/studio-orchestrate/SKILL.md` and use its
+plan, dispatch and validate procedure in place of every Task call. Read
+the skill relative to this plugin if the variable is unavailable. Keep the
+Phase 4 brief, Config/Data exception and specialist requirements. Run the
+engine review read-only before implementation when required. Set workspace
+to auto for independent jobs, integrate validated child patches and run the
+story checks on the integrated build. The programmer owns core logic. Only split
+off approved low-risk subtasks according to the coordination rules.
+Never switch to native on failed dispatch. Require PASS and review the
+actual diff before marking implementation ready for code review.
+
 Based on the story's **Layer**, **Type**, and **system name**, determine which
 specialist to spawn via Task.
 
@@ -169,6 +184,8 @@ engine risk.
 **When engine risk is HIGH** (from the ADR or VERSION.md): always spawn the engine
 specialist, even for non-engine-facing stories. High risk means the ADR records
 assumptions about post-cutoff engine APIs that need expert verification.
+
+**HGF-Web**: there is no engine specialist agent and knowledge risk is always LOW (the runtime source in `engines/hgf-web/framework/hgf/` is the reference), so route by directory instead: `src/game/domain/**` → `gameplay-programmer`, `src/game/data/**` → `systems-designer`, `src/ui/**` and `src/game/pages/**` → `ui-programmer`, `src/game/scene/**` → `technical-artist`, and `src/framework/hgf/**` is off-limits (change it in `engines/hgf-web/`, then sync). The agent's authority is the `h5-game-factory` skill plus `rules/hgf-web/*.md` — name in the brief which of those rule files govern its files. Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §4, §5, §11.
 
 ---
 

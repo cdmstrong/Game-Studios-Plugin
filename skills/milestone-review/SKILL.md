@@ -3,7 +3,7 @@ name: milestone-review
 description: "Generates a comprehensive milestone progress review including feature completeness, quality metrics, risk assessment, and go/no-go recommendation. Use at milestone checkpoints or when evaluating readiness for a milestone deadline."
 argument-hint: "[milestone-name|current] [--review full|lean|solo]"
 user-invocable: true
-allowed-tools: Read, Glob, Grep, Write, Task, AskUserQuestion
+allowed-tools: Read, Glob, Grep, Write, Task, AskUserQuestion, Bash(node */scripts/studio.mjs config)
 model: sonnet
 ---
 
@@ -11,8 +11,7 @@ model: sonnet
 
 Extract the milestone name (`current` or a specific name) and resolve the review mode (once, store for all gate spawns this run):
 1. If `--review [full|lean|solo]` was passed → use that
-2. Else read `production/review-mode.txt` → use that value
-3. Else → default to `lean`
+2. Otherwise use `workflow.review` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" config`, including personal overrides. For legacy projects without Node use `production/review-mode.txt` if present, otherwise full.
 
 See `${CLAUDE_PLUGIN_ROOT}/docs/director-gates.md` for the full check pattern.
 
@@ -104,6 +103,8 @@ Read all sprint reports for sprints within this milestone from `production/sprin
 | # | Action | Owner | Deadline |
 |---|--------|-------|----------|
 ```
+
+**HGF-Web**: `Test Coverage` has no percentage to read off the HGF toolchain as shipped — report the vitest pass count (engine root) and the `verify.cjs` assertion result instead, and say plainly that `three_wave` has no unit tests; `Performance` is judged by what a phone has to download (`vite build` output) and by what was observed at a phone viewport, since there is no engine binary to profile. Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §6, §10, §11.
 
 ---
 

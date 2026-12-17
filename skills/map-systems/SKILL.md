@@ -3,7 +3,7 @@ name: map-systems
 description: "Decompose a game concept into individual systems, map dependencies, prioritize design order, and create the systems index."
 argument-hint: "[next | system-name] [--review full|lean|solo]"
 user-invocable: true
-allowed-tools: Read, Glob, Grep, Write, Edit, AskUserQuestion, TodoWrite, Task
+allowed-tools: Read, Glob, Grep, Write, Edit, AskUserQuestion, TodoWrite, Task, Bash(node */scripts/studio.mjs config)
 model: sonnet
 ---
 
@@ -20,8 +20,7 @@ Two modes:
 
 Also resolve the review mode (once, store for all gate spawns this run):
 1. If `--review [full|lean|solo]` was passed → use that
-2. Else read `production/review-mode.txt` → use that value
-3. Else → default to `lean`
+2. Otherwise use `workflow.review` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" config`, including personal overrides. For legacy projects without Node use `production/review-mode.txt` if present, otherwise full.
 
 See `${CLAUDE_PLUGIN_ROOT}/docs/director-gates.md` for the full check pattern.
 
@@ -89,6 +88,18 @@ need more systems than the concept doc mentions. Use this inference pattern:
 
 Explain in conversation text why each implicit system is needed (with examples).
 
+**HGF-Web**: the inference list above assumes an engine project, so two of its
+inferences usually do not apply — "open world" implies streaming/LOD (no HGF
+template supports it) and "multiplayer" implies a networking layer (none ships).
+Do not enumerate systems the chosen template cannot carry. The systems an HGF
+project still needs are the ones the template does **not** provide: the game's
+own `domain` rules, its `data` tables, and its pages/panels. What the template
+already ships — game loop, save/migration, i18n, number formatting, ads/IAP
+seams, and a ready-made shell (`ui_flat`: `game-shell.ts` + `BasePage`; the React
+templates: their own view component) — is pre-existing scope; list it as
+"provided by template", not as a system to design. Details:
+`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §2, §4, §11.
+
 ### Step 2c: User Review
 
 Present the enumeration organized by category. For each system, show:
@@ -127,6 +138,15 @@ Arrange systems into layers:
 3. **Feature**: Systems depending on Core systems
 4. **Presentation**: UI and feedback systems that wrap gameplay systems
 5. **Polish**: Meta-systems, tutorials, analytics, accessibility
+
+**HGF-Web**: the layers map onto fixed directories rather than free-floating
+modules — Foundation = framework `core` / `app` / `platform` (read-only, already
+built) plus the project's `domain` state shape; Core = `src/game/domain/`
+rules and `src/game/data/` tables; Feature = additional domain commands and
+data; Presentation = `src/ui/` panels, `src/game/pages/` pages,
+`src/game/scene/` scene. A system that would need a directory outside these is a
+sign the concept exceeds the template. Details:
+`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §4.
 
 ### Step 3c: Detect Circular Dependencies
 

@@ -23,6 +23,24 @@
 
 ---
 
+## 从创意到试玩
+
+- `/start --mode quick` 默认用一页简报做出可玩的 HGF-Web 游戏，`/prototype` 接收试玩反馈继续改。`--spike` 仍是独立实验。
+- `/prototype --grow standard` 保留游戏，补核心设计、简版调研和 Story。`/prototype --grow studio` 接入完整七阶段流程。
+- `/auto-game-in-sleep --mode quick` 无人值守验证首版。`/project-settings workflow.automation=guided` 只在关键决策时询问。`/next-step` 查进度。
+
+需要 Node 22.17+、Bash，浏览器验收需要 Chrome 或 Playwright Chromium。首次在插件目录运行 `npm ci --prefix engines/hgf-web` 安装工厂测试工具。游戏工程另行 `npm install`。参考[制作模式与配置](docs/workflow-modes.md)和[命令示例](scripts/README.md)。
+
+## 🧩 引擎通道
+
+本插件内置 H5/Web 引擎通道：`engines/hgf-web/`。
+
+- `/setup-engine hgf-web` 配置 Vite + TypeScript + Phaser/Three/React。
+- 模板：`ui_flat`、`three_ui`、`three_wave`、`text_idle`。
+- 工程门禁：`npx vitest run`、`node scripts/verify.cjs`、`npx vite build`。
+- HGF 规则：玩法规则在 `src/game/domain/**`，数值在 `src/game/data/**`，`game-data.ts` 只做聚合导出。
+- 入口见 `engines/hgf-web/README.md`。
+
 ## ✨ 里面有什么
 
 <table>
@@ -36,7 +54,7 @@
 <td width="25%" valign="top">
 
 ### 🧠 70+ 技能
-覆盖完整生命周期:概念 → 设计 → 开发 → QA → 发布。包含 `auto-game-in-sleep` 无人值守编排器与 `game-studios-init` 工作区脚手架。
+Studio 模式覆盖完整生命周期，**市场调研硬门禁** → 概念 → 设计 → 开发 → QA → 发布。包含 `auto-game-in-sleep` 无人值守编排器与 `game-studios-init` 工作区脚手架。
 
 </td>
 <td width="25%" valign="top">
@@ -64,17 +82,21 @@
 ```
 
 1. **重启会话** —— hook 配置在会话启动时快照。
-2. **运行 `/game-studios-init`** —— 脚手架化工作区(见下表)。
+2. 新 H5 游戏先用 `/start` 选模板并生成工程。已有项目**运行 `/game-studios-init`** —— 脚手架化工作区(见下表)。
 3. **运行 `/game-studios:setup-engine`** —— 选择引擎,同时激活 hooks。
 
 ## 🏗 `game-studios-init` 会脚手架什么
 
-幂等、跨平台(bash + awk),并且**永不覆盖已有文件**。
+在新项目或已有项目的根目录直接运行 `/game-studios-init`。可重复运行，保留源码、素材、已有配置和进度。只补缺失的插件文件，更新 `AGENTS.md` 和 `CLAUDE.md` 中的插件管理区，并在 `.gitignore` 中追加一次忽略规则。
+
+如需预览，在插件源码目录运行 `bash skills/game-studios-init/scripts/init_workspace.sh "/项目路径" --check`，不会写入项目。
+
+新建 HGF 游戏时，已有 Git、文档、素材或插件文件的目录可原地生成模板。非空目录不会自动执行 Git 操作。遇到模板路径冲突会在复制前列出路径并停止。已有游戏保留原代码和依赖，不再生成示例游戏。
 
 | 路径 | 用途 |
 |---|---|
 | `.claude/rules/` | 11 个路径作用域编码规范——由 Claude Code 自动强制 |
-| `.claude/settings.json` + `.zcode/settings.json` | 宿主设置:权限守卫 + 状态栏(双写) |
+| `.claude/settings.json` | Claude Code 的权限设置和状态栏，已有配置保持不变 |
 | `.studio/technical-preferences.md` | 每项目技术配置;由 `/setup-engine` 填写;同时是 **hooks 激活标记** |
 | `.studio/statusline.sh` | 生产阶段状态栏 |
 | `AGENTS.md` / `CLAUDE.md` | ZCode / Claude Code 各自独立的入口文件,均携带协作协议与防压缩锚点 |
@@ -123,6 +145,9 @@ Game-Studios-Plugin/
 - [x] 单插件架构:agents、skills、hooks、rules、docs
 - [x] 引用重映射:框架路径统一使用 `${CLAUDE_PLUGIN_ROOT}`
 - [x] `game-studios-init` —— 幂等的跨平台工作区脚手架
+- [x] [Orca 多 Agent 编排 P0](docs/orca-orchestration-plan.md) —— `/orchestration-setup check` 检查环境，`init` 启用开发与 QA 路由。默认保留原生流程。
+- [x] [Orca P1](docs/orca-orchestration-plan.md) 支持 Worktree 隔离、补丁集成、中断恢复和独立评审。使用 `/studio-status` 查看任务、工作区和验收证据。
+- [x] [Orca P2 校准](docs/orca-orchestration-plan.md#p2-live) 完成 Phaser 同基线对照。三宿主实测覆盖缺陷拦截、局部修复和独立复验。用 `/studio-orchestrate calibrate <pairs.json>` 离线复核。
 - [ ] 宿主验证:插件发现(含 `source: "./"` 自引用)、技能/Agent 命名空间、SKILL.md 正文中的 `${CLAUDE_PLUGIN_ROOT}` 展开
 - [ ] 干净环境 E2E 安装测试
 - [ ] CI 打包与版本化发布
@@ -130,3 +155,15 @@ Game-Studios-Plugin/
 ## 📄 许可与归属
 
 MIT —— 见 [LICENSE](./LICENSE)。框架内容派生自 Donchitos 的 **Claude Code Game Studios**;本插件将其打包并扩展为多宿主可用。
+
+## HGF 与双渠道发布
+
+唯一引擎源码在 [engines/hgf-web](engines/hgf-web/README.md)。[建项目](skills/h5-game-factory/SKILL.md) 和 [Phaser 发布](skills/phaser-h5-release/SKILL.md) 均由本仓库维护。新建 ui_flat 项目会导出可独立使用的发布技能，详见 [渠道手册](engines/hgf-web/templates/ui_flat/CHANNELS.md)。项目内副本跟随项目版本，已有游戏不会被自动覆盖。
+
+在仓库根目录执行以下命令，可检查框架副本和初始化逻辑。
+
+```bash
+npm run sync --prefix engines/hgf-web
+npm test --prefix engines/hgf-web
+node --test scripts/studio.test.mjs scripts/test/init.test.mjs
+```

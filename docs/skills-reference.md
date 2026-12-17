@@ -1,6 +1,8 @@
 # Available Skills (Slash Commands)
 
-73 slash commands organized by phase. Type `/` in Claude Code to access any of them.
+> Start with [workflow modes](workflow-modes.md). Quick and Standard have their own paths. The seven phases and mandatory market gate below apply to Studio.
+
+Use `/next-step` to check the active route. `/project-settings` manages modes and preferences. The tables below describe the Studio catalog and related tools.
 
 ## Onboarding & Navigation
 
@@ -9,8 +11,15 @@
 | `/start` | First-time onboarding — asks where you are, then guides you to the right workflow |
 | `/help` | Context-aware "what do I do next?" — reads current stage and surfaces the required next step |
 | `/project-stage-detect` | Full project audit — detect phase, identify existence gaps, recommend next steps |
-| `/setup-engine` | Configure engine + version, detect knowledge gaps, populate version-aware reference docs |
+| `/setup-engine` | Configure engine + version, detect knowledge gaps, populate version-aware reference docs. HGF-Web (H5): no WebSearch and no binary — reads the bundled reference and the local runtime |
+| `/orchestration-setup` | Check Orca, initialize an opt-in project config or smoke-test read-only workers |
+| `/studio-orchestrate` | Plan, dispatch, validate or integrate a scoped job. Use `calibrate <pairs.json>` to compare matched native and hybrid runs offline |
+| `/studio-status` | Inspect local assignments or compare a Run with the live Orca worker list |
 | `/adopt` | Brownfield format audit — checks internal structure of existing GDDs/ADRs/stories, produces migration plan |
+| `/h5-game-factory` | *(not in the workflow catalog)* HGF-Web (H5) project factory — generate a project from one of four templates, add pages/panels, run verify, sync the framework |
+| `/game-studios-init` | *(not in the workflow catalog)* Scaffold the workspace (`.studio/`, rules, agents, `AGENTS.md` anchor) — initialize existing games in place or run after creating a new HGF-Web template |
+| `/auto-game-in-sleep` | *(not in the workflow catalog)* Unattended full-pipeline run from concept to polished game; defaults to `ENGINE = HGF-Web` |
+| `/web-export` | *(not in the workflow catalog)* Web build + font packaging for a native-engine game — stops immediately for HGF-Web, which is already a Web build |
 
 ## Game Design
 
@@ -23,12 +32,23 @@
 | `/review-all-gdds` | Cross-GDD consistency and game design holism review across all design docs |
 | `/propagate-design-change` | When a GDD is revised, find affected ADRs and produce an impact report |
 
+## Research & Analysis
+
+| Command | Purpose |
+|---------|---------|
+| `/game-market-research` | **Required Concept gate**: evidence-graded market validation — per-platform sizing (Steam/TapTap/233/H5), teardown-backed competitor map, positioning; refresh mode for Production |
+| `/game-teardown` | On-demand deep teardown of any game (8 modes: core-loop, experience, art-narrative, business, competitive, postmortem…) — Desk Research by default, dual design/confidence scoring |
+
 ## Art & Assets
 
 | Command | Purpose |
 |---------|---------|
 | `/art-bible` | Guided, section-by-section Art Bible authoring — creates visual identity spec before asset production begins |
 | `/asset-spec` | Generate per-asset visual specifications and AI generation prompts from GDDs, level docs, or character profiles |
+| `/game-visual-direction` | Author the visual direction doc — three unities, palette roles, feedback map, VFX language (THE core visual-design step) |
+| `/art-generate` | Turn approved specs into real images via cloud API routes; updates manifest |
+| `/game-feel-design` | Six-step tactile pass on a working build; render-only, never corrupts mechanics |
+| `/visual-design-review` | Traditional art quality gate: clarity / satisfaction / style / hierarchy / VFX semantics, with screenshots |
 | `/asset-audit` | Audit assets for naming conventions, file size budgets, and pipeline compliance |
 
 ## UX & Interface Design
@@ -73,17 +93,17 @@
 | `/tech-debt` | Scan, track, prioritize, and report on technical debt |
 | `/gate-check` | Validate readiness to advance between development phases (PASS/CONCERNS/FAIL) |
 | `/consistency-check` | Scan all GDDs against the entity registry to detect cross-document inconsistencies (stats, names, rules that contradict each other) |
-| `/security-audit` | Audit the game for security vulnerabilities: save tampering, cheat vectors, network exploits, data exposure, and input validation gaps |
+| `/security-audit` | Audit the game for security vulnerabilities: save tampering, cheat vectors, network exploits, data exposure, and input validation gaps. HGF-Web (H5): no server — focus on the `localStorage` save, `RewardGate.claim()` / `deliverOnce()` idempotency, and provider callbacks |
 
 ## QA & Testing
 
 | Command | Purpose |
 |---------|---------|
 | `/qa-plan` | Generate a QA test plan for a sprint or feature |
-| `/smoke-check` | Run critical path smoke test gate before QA hand-off |
+| `/smoke-check` | Run critical path smoke test gate before QA hand-off. HGF-Web (H5): `npx vitest run` + `node scripts/verify.cjs` + `npx vite build` |
 | `/soak-test` | Generate a soak test protocol for extended play sessions |
 | `/regression-suite` | Map test coverage to GDD critical paths, identify fixed bugs without regression tests |
-| `/test-setup` | Scaffold the test framework and CI/CD pipeline for the project's engine |
+| `/test-setup` | Scaffold the test framework and CI/CD pipeline for the project's engine. HGF-Web (H5): extend the template's `scripts/verify.cjs` and `tests/unit/`, never a second runner |
 | `/test-helpers` | Generate engine-specific test helper libraries for the test suite |
 | `/test-evidence-review` | Quality review of test files and manual evidence documents |
 | `/test-flakiness` | Detect non-deterministic (flaky) tests from CI run logs |
@@ -116,10 +136,10 @@
 
 | Command | Purpose |
 |---------|---------|
-| `/prototype` | Concept prototype — throwaway build right after brainstorm to validate core idea (Phase 1) |
+| `/prototype` | Grow a playable HGF game in place. Use --experiment or --spike to isolate a test. |
 | `/vertical-slice` | Pre-Production validation — production-quality end-to-end build before committing to Production (Phase 4) |
 | `/onboard` | Generate contextual onboarding document for a new contributor or agent |
-| `/localize` | Localization workflow: string extraction, validation, translation readiness |
+| `/localize` | Localization workflow: string extraction, validation, translation readiness. HGF-Web (H5): Chinese source text is the key (`t()` / `tFormat()`), dictionary in `src/game/i18n-dict.ts`, checked by `i18n-lint.mjs` / `i18n-check.mjs` |
 
 ## Team Orchestration
 

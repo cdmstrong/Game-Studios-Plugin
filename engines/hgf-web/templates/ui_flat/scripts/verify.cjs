@@ -20,13 +20,10 @@ async function openBrowser(chromium) {
 async function main() {
     const { chromium } = require('playwright');
     const browser = await openBrowser(chromium);
-    const page = await browser.newPage({ viewport: { width: 720, height: 1280 }, deviceScaleFactor: 1 });
-
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(`${e.name}: ${e.message}`));
-    page.on('console', (m) => {
-        if (m.type() === 'error') errors.push(`[console] ${m.text()}`);
-    });
+    const page = await browser.newPage({ hasTouch: true, viewport: { width: 720, height: 1280 }, deviceScaleFactor: 1 });
+    const pageErrors = [], consoleErrors = [];
+    page.on('pageerror', e => pageErrors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
 
     const checks = [];
     const check = (name, ok, detail) => {
@@ -64,11 +61,11 @@ async function main() {
     });
 
     const buy = toScreen(617, 424);
-    await page.mouse.click(buy.x, buy.y);
+    await page.touchscreen.tap(buy.x, buy.y);
     await page.waitForTimeout(400);
 
     const afterBuy = await page.evaluate(() => window.__SPIKE_UI_FLAT__);
-    check('业务动作：进货后金币减少', afterBuy.coins < afterTick.coins, `coins ${afterTick.coins} → ${afterBuy.coins}`);
+    check('业务动作：触控进货五份', afterBuy.purchased === afterTick.purchased + 5, `库存加销量 ${afterTick.purchased} → ${afterBuy.purchased}`);
 
     // —— 切页：底部导航三个格，中心 x = 120 / 360 / 600，y = 1224
     const navY = 1224;
@@ -102,15 +99,16 @@ async function main() {
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(shots, 'ui-flat-upgrade.png') });
 
-    if (errors.length > 0) {
-        console.log(`\n⚠️ 页面错误 ${errors.length} 条：`);
-        for (const e of errors.slice(0, 8)) console.log(`   ${e}`);
-    }
-
-    const failed = checks.filter((c) => !c.ok).length;
-    console.log(`\n总计：${failed === 0 ? '✅ 全部通过' : `❌ ${failed} 项失败`}`);
     await browser.close();
-    process.exit(failed === 0 ? 0 : 1);
+    const failed = checks.filter(c => !c.ok).length;
+    const ok = checks.length > 0 && !failed && !pageErrors.length && !consoleErrors.length;
+    for (const message of [...pageErrors, ...consoleErrors].slice(0, 8)) console.error(message);
+    console.log('STUDIO_VERIFY ' + JSON.stringify({
+        touch: checks.some(c => c.name === "业务动作：触控进货五份" && c.ok),
+        checks: checks.length, failed, pageErrors: pageErrors.length, consoleErrors: consoleErrors.length,
+    }));
+    console.log(ok ? '✅ 全部通过' : '❌ 断言或浏览器检查未通过');
+    process.exitCode = ok ? 0 : 1;
 }
 
 main().catch((e) => {

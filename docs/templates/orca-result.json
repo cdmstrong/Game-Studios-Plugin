@@ -1,0 +1,38 @@
+{
+  "run_id": "run_example",
+  "job_id": "story023-rewards-1",
+  "story_id": "STORY-023",
+  "task_id": "task_example",
+  "dispatch_id": "ctx_example",
+  "revision": "build-023-1",
+  "execution_status": "succeeded",
+  "quality_verdict": "failed",
+  "changed_files": [
+    "src/progression/rewards.ts",
+    "tests/progression/rewards.test.ts"
+  ],
+  "evidence": [
+    "production/orchestration/run_example/story023-rewards-1/evidence/test.log"
+  ],
+  "checks": [
+    {
+      "criterion": "Timer stays frozen during selection",
+      "passed": true,
+      "evidence": "production/orchestration/run_example/story023-rewards-1/evidence/test.log"
+    },
+    {
+      "criterion": "Double click grants one reward",
+      "passed": false,
+      "evidence": "production/orchestration/run_example/story023-rewards-1/evidence/test.log"
+    },
+    {
+      "criterion": "Input resumes after selection",
+      "passed": true,
+      "evidence": "production/orchestration/run_example/story023-rewards-1/evidence/test.log"
+    }
+  ],
+  "findings": [
+    "Award granted twice"
+  ],
+  "blockers": []
+}

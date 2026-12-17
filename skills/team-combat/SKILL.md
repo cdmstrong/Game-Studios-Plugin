@@ -20,8 +20,7 @@ The user must approve before moving to the next phase.
 ## Phase 0: Resolve Review Mode
 
 1. If `--review [mode]` was passed as an argument, use that mode.
-2. Else read `production/review-mode.txt` — use whatever is written there.
-3. Else default to `lean`.
+2. Otherwise use `workflow.review` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" config`, including personal overrides. For legacy projects without Node use `production/review-mode.txt` if present, otherwise full.
 
 Modes:
 - `full` — spawn all director and lead gates as described
@@ -71,6 +70,8 @@ Then spawn the **primary engine specialist** to validate the proposed architectu
 - Are there engine-native systems that should be used instead of custom implementations?
 - Any proposed APIs that are deprecated or changed in the pinned engine version?
 - Output: engine architecture notes — incorporate into the architecture before Phase 3 begins
+
+**HGF-Web**: there is no engine specialist to spawn — validate the architecture against the HGF layer rules instead: combat rules and formulas live in `src/game/domain/` (pure TS, no engine imports), tuning values in `src/game/data/` (read-only at runtime), VFX in `src/game/scene/` (Three) or the Phaser page, and there is no physics backend, LOD or occlusion system. Run `node "${CLAUDE_PLUGIN_ROOT}/engines/hgf-web/tools/validate-architecture.mjs" <项目目录>` on the result. Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §4, §5, §11.
 
 Use `AskUserQuestion`:
 - Prompt: "Architecture sketch complete. Approve to proceed with parallel implementation."

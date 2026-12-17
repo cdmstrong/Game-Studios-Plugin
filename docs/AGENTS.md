@@ -31,3 +31,19 @@ Version-pinned engine API snapshots. **Always check here before using any
 engine API** — the LLM's training data predates the pinned engine version.
 
 Current engine: see `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/godot/VERSION.md`
+
+For an HGF-Web (H5) project the reference is
+`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/` — `VERSION.md`,
+`current-best-practices.md`, and `ENGINE-CHANNEL.md`. It is local: the "latest
+API" is the code in `${CLAUDE_PLUGIN_ROOT}/engines/hgf-web/framework/hgf/`, so
+never WebSearch for HGF APIs. Hard rules live in `rules/hgf-web/*.md`.
+
+## Implementation Patterns (`${CLAUDE_PLUGIN_ROOT}/docs/patterns/`)
+
+Reusable, validated implementation patterns that sit between workflow skills and
+engine references: directory layout, key code, traps, verification recipe, and a
+reuse checklist. Read the matching pattern before designing or implementing that
+system. Add a new pattern (plus its index row) only after the implementation has
+real test/acceptance evidence.
+
+- `patterns/web-audio-system.md` — BGM / SFX / mute / volume for HGF-Web (Vite + React), including the `muted` vs. `pause()` trap.

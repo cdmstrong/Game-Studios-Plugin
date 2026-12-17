@@ -1,9 +1,11 @@
 # Claude Code Game Studios -- Complete Workflow Guide
 
+> Start with [workflow modes](workflow-modes.md). Quick and Standard have their own paths. The seven phases and mandatory market gate below apply to Studio.
+
 > **How to go from zero to a shipped game using the Agent Architecture.**
 >
 > This guide walks you through every phase of game development using the
-> 49-agent system, 73 slash commands, and 12 automated hooks. It assumes you
+> 53-agent system, 83 slash commands, and the automated hooks in `hooks/hooks.json`. It assumes you
 > have Claude Code installed and are working from the project root.
 >
 > The pipeline has 7 phases. Each phase has a formal gate (`/gate-check`)
@@ -138,6 +140,13 @@ production/           # Sprint plans, milestones, releases
 > standards based on file paths. Code in `src/gameplay/` gets gameplay rules,
 > code in `src/ai/` gets AI rules, and so on.
 
+**HGF-Web (H5 小游戏) uses the template's layout, not this one.** A generated
+project has `src/framework/hgf/` (read-only runtime copy), `src/game/{data,domain,pages,scene}`,
+`src/ui`, `src/scenes`, `src/theme`, `public/`, `scripts/verify*.cjs`, `tests/unit/`,
+`hgf_lock.json`, and its own `AGENTS.md`. The generic rules above are joined by
+`rules/hgf-web/*.md`, whose globs are `src/game/**`, `src/ui/**`, `src/framework/hgf/**`,
+`scripts/**`. Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §4, §5.
+
 ---
 
 ## Phase 1: Concept
@@ -151,12 +160,18 @@ with defined pillars and a player journey. This is where you figure out
 ### Phase 1 Pipeline
 
 ```
-/brainstorm  -->  game-concept.md  -->  /design-review  -->  /setup-engine
-     |                                        |                    |
-     v                                        v                    v
-  10 concepts     Concept doc with       Validation          Engine pinned in
-  MDA analysis    pillars, MDA,          of concept          technical-preferences.md
-  Player motiv.   core loop, USP         document
+/brainstorm  -->  /game-market-research  -->  game-concept.md  -->  /design-review
+     |                    |                        |                    |
+     v                    v                        v                    v
+  10 concepts      market-research-          Concept doc with     Validation
+  MDA analysis     brief-*.md                pillars, MDA,        of concept
+  Player motiv.    (HARD GATE)               core loop, USP       document
+
+                                                                   |
+                                                                   v
+                                                             /setup-engine
+                                                             Engine pinned in
+                                                             technical-preferences.md
                                                                    |
                                                                    v
                                                              /prototype
@@ -208,6 +223,18 @@ The concept document includes:
 - Game pillars (3-5 non-negotiable design values)
 - Anti-pillars (things the game intentionally avoids)
 
+### Step 1.1b: Market Research (HARD GATE)
+
+Run `/game-market-research` after the concept is formed and before `/gate-check concept`.
+It produces `design/market-research/market-research-brief-*.md`, containing evidence-graded
+genre analysis, a teardown-backed competitor map, per-platform sizing, audience, trends,
+positioning, and a research-confidence score.
+
+This is a **required Concept artifact**. Text-only or trivial games still write a short
+brief marked "research scope limited"; there is no silent skip. Missing or placeholder
+briefs fail the Concept gate. If the user explicitly chooses to bypass it, the override
+and its risk must be recorded in the gate report and `production/session-state/active.md`.
+
 ### Step 1.2: Review the Concept (Optional but Recommended)
 
 ```
@@ -241,6 +268,24 @@ engine-specialist agents to use. If you pick Godot, agents like
 `godot-specialist`, `godot-gdscript-specialist`, and `godot-shader-specialist`
 become your go-to experts.
 
+**HGF-Web (H5 小游戏):** there is nothing to install and no version to look up.
+The project is *generated* from one of four templates and the engine reference
+ships with the plugin:
+
+```bash
+HGF="${CLAUDE_PLUGIN_ROOT}/skills/h5-game-factory/scripts/hgf.sh"
+"$HGF" new <模板> <目标目录> "<游戏名>" --no-git   # ui_flat | three_ui | three_wave | text_idle
+cd <目标目录> && npm install
+```
+
+then `/game-studios-init`, then `/setup-engine` (which records `HGF-Web` and
+fills `Rendering` / `Physics` / `Testing` from the template without any web
+search). There is **no** HGF engine-specialist agent: the `h5-game-factory`
+skill plus `rules/hgf-web/*` are the truth, and code is routed by directory.
+Everything about the HGF channel — directory ownership, commands and ports,
+testing and evidence, art/audio placement, what does not exist — is in
+`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md`.
+
 ### Step 1.4: Decompose Your Concept Into Systems
 
 Before writing individual GDDs, enumerate all the systems your game needs:
@@ -271,9 +316,9 @@ production.
 - Engine configured in `technical-preferences.md`
 - `design/gdd/game-concept.md` exists with pillars
 - `design/gdd/systems-index.md` exists with dependency ordering
+- **Market research brief exists in `design/market-research/`, has real content, and includes `研究可信度评分` — a missing brief is FAIL**
 
-**Verdict:** PASS / CONCERNS / FAIL. CONCERNS is passable with acknowledged
-risks. FAIL blocks advancement.
+**Verdict:** PASS / CONCERNS / FAIL. CONCERNS is passable with acknowledged risks. FAIL blocks advancement. The only way around a required artifact is an explicit user override logged in the gate report and session state; skills must not manufacture a pass.
 
 ---
 
@@ -1230,6 +1275,12 @@ Tier 3 (Specialists):  gameplay-programmer, engine-programmer,
                        ue-replication-specialist, ue-umg-specialist
 ```
 
+HGF-Web (H5) has no engine-specialist agent of its own: use the `h5-game-factory`
+skill + `rules/hgf-web/*`, and route code by directory — `gameplay-programmer`
+(`src/game/domain`), `systems-designer` (`src/game/data`), `ui-programmer`
+(`src/ui`, `src/game/pages`), `technical-artist` (`src/game/scene`).
+`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §11.
+
 **Coordination rules:**
 - Vertical delegation: Directors > Leads > Specialists. Never skip tiers for
   complex decisions.
@@ -1397,6 +1448,7 @@ Reads existing code and generates GDD-format design documentation from it.
 | Unreal Blueprints | `ue-blueprint-specialist` | 3 |
 | Unreal replication | `ue-replication-specialist` | 3 |
 | Unreal UMG/CommonUI | `ue-umg-specialist` | 3 |
+| H5 / web game (HGF-Web) | `h5-game-factory` skill + `rules/hgf-web/*` (no engine specialist; route by directory) | 3 |
 
 ### Agent Hierarchy
 
@@ -1422,7 +1474,7 @@ conflicts go to `producer`.
 
 ## Appendix B: Slash Command Quick-Reference
 
-### All 73 Commands by Category
+### All 83 Commands by Category
 
 #### Onboarding and Navigation (6)
 
@@ -1431,7 +1483,8 @@ conflicts go to `producer`.
 | `/start` | Guided onboarding, routes to right workflow | Any (first session) |
 | `/help` | Context-aware "what do I do next?" | Any |
 | `/project-stage-detect` | Full project audit to determine current phase | Any |
-| `/setup-engine` | Configure engine, pin version, set preferences | 1 |
+| `/setup-engine` | Configure engine, pin version, set preferences (HGF-Web: reads the bundled local reference, no web lookup) | 1 |
+| `/h5-game-factory` | Generate an H5 project from a template, add pages/panels, run verify, sync the framework | Any |
 | `/adopt` | Brownfield audit and migration plan | Any (existing projects) |
 | `/skill-improve` | Improve a skill via test-fix-retest loop | Any |
 
@@ -1440,6 +1493,8 @@ conflicts go to `producer`.
 | Command | Purpose | Phase |
 |---------|---------|-------|
 | `/brainstorm` | Collaborative ideation with MDA analysis | 1 |
+| `/game-market-research` | Evidence-graded market validation (**required Concept gate**) | 1 |
+| `/game-teardown` | On-demand game teardown, 8 analysis modes | any |
 | `/map-systems` | Decompose concept into systems index | 1-2 |
 | `/design-system` | Guided section-by-section GDD authoring | 2 |
 | `/quick-design` | Lightweight spec for small changes | 2+ |
@@ -1484,6 +1539,10 @@ conflicts go to `producer`.
 | `/balance-check` | Game balance formula analysis | 5-6 |
 | `/asset-audit` | Asset naming, format, size verification | 6 |
 | `/asset-spec` | Per-asset visual specs and AI generation prompts | 5-6 |
+| `/game-visual-direction` | Author visual direction (unities, palette roles, feedback map) | 4 |
+| `/art-generate` | Generate real art from approved specs via cloud API routes, update manifest | 5+ |
+| `/game-feel-design` | Tactile pass on a working build (register, feedback vocabulary) | 5-6 |
+| `/visual-design-review` | 8-section visual quality gate; screenshots in polish scope | 4, 6 |
 | `/content-audit` | GDD-specified content vs. implemented | 5 |
 | `/consistency-check` | Cross-GDD entity and formula inconsistency scan | 2+ |
 | `/scope-check` | Scope creep detection | 5 |
@@ -1491,17 +1550,17 @@ conflicts go to `producer`.
 | `/tech-debt` | Tech debt scanning and prioritization | 6 |
 | `/gate-check` | Formal phase gate with PASS/CONCERNS/FAIL | All transitions |
 | `/reverse-document` | Generate design docs from existing code | Any |
-| `/security-audit` | Security vulnerability audit (save, network, input) | 6-7 |
+| `/security-audit` | Security vulnerability audit (save, network, input). HGF-Web: no server — `localStorage` save, `RewardGate.claim()` / `deliverOnce()` idempotency, provider callbacks | 6-7 |
 
 #### QA and Testing (9)
 
 | Command | Purpose | Phase |
 |---------|---------|-------|
 | `/qa-plan` | Generate QA test plan for a sprint or feature | 5 |
-| `/smoke-check` | Critical path smoke test gate before QA hand-off | 5-6 |
+| `/smoke-check` | Critical path smoke test gate before QA hand-off (HGF-Web: `npx vitest run` + `node scripts/verify.cjs` + `npx vite build`) | 5-6 |
 | `/soak-test` | Soak test protocol for extended play sessions | 6 |
 | `/regression-suite` | Map test coverage, identify fixed bugs lacking regression tests | 5-6 |
-| `/test-setup` | Scaffold test framework and CI/CD pipeline | 4 |
+| `/test-setup` | Scaffold test framework and CI/CD pipeline (HGF-Web: extend the template's `scripts/verify.cjs` and `tests/unit/`) | 4 |
 | `/test-helpers` | Generate engine-specific test helper libraries | 4-5 |
 | `/test-evidence-review` | Quality review of test files and manual evidence | 5 |
 | `/test-flakiness` | Detect non-deterministic tests from CI logs | 5-6 |
@@ -1536,7 +1595,7 @@ conflicts go to `producer`.
 | `/prototype` | Concept prototype — validate core idea before GDDs | 1 |
 | `/art-bible` | Guided Art Bible authoring — visual identity spec | 1-2 |
 | `/vertical-slice` | Production-quality end-to-end build before Production | 4 |
-| `/localize` | String extraction and validation | 6-7 |
+| `/localize` | String extraction and validation (HGF-Web: Chinese source text is the key; `i18n-lint.mjs` / `i18n-check.mjs`) | 6-7 |
 
 #### Team Orchestration (9)
 

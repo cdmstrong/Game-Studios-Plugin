@@ -93,10 +93,6 @@ export function ShopView({ runtime, binding }: ShopViewProps) {
         <div className="fixed inset-0 overflow-hidden">
             <ThreeHost onReady={handleReady} onFrame={handleFrame} className="absolute inset-0" />
 
-            <div className="pointer-events-none absolute right-3" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
-                <LocaleToggle />
-            </div>
-
             {/* 顶部读数条 */}
             <div
                 className="pointer-events-none absolute left-3 flex gap-2"
@@ -104,6 +100,7 @@ export function ShopView({ runtime, binding }: ShopViewProps) {
             >
                 <Chip label="金币" value={snapshot.coins.toString()} tone="accent" />
                 <Chip label="声望" value={snapshot.rep.toString()} tone="good" />
+                <LocaleToggle />
             </div>
 
             <div

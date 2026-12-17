@@ -3,9 +3,11 @@ name: architecture-decision
 description: "Creates an Architecture Decision Record (ADR) documenting a significant technical decision, its context, alternatives considered, and consequences. Every major technical choice should have an ADR."
 argument-hint: "[title] [--review full|lean|solo]"
 user-invocable: true
-allowed-tools: Read, Glob, Grep, Write, Edit, Task, AskUserQuestion
+allowed-tools: Read, Glob, Grep, Write, Edit, Task, AskUserQuestion, Bash(node */scripts/studio.mjs config), Bash(node */scripts/studio.mjs state)
 model: sonnet
 ---
+
+Read `${CLAUDE_PLUGIN_ROOT}/docs/workflow-modes.md` and resolve `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" state` first. For a short route use the matching procedure in that document and stop before the full Studio procedure below. If this action is outside the chosen route, run it only when explicitly requested.
 
 When this skill is invoked:
 
@@ -13,8 +15,7 @@ When this skill is invoked:
 
 Resolve the review mode (once, store for all gate spawns this run):
 1. If `--review [full|lean|solo]` was passed → use that
-2. Else read `production/review-mode.txt` → use that value
-3. Else → default to `lean`
+2. Otherwise use `workflow.review` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/studio.mjs" config`, including personal overrides. For legacy projects without Node use `production/review-mode.txt` if present, otherwise full.
 
 See `${CLAUDE_PLUGIN_ROOT}/docs/director-gates.md` for the full check pattern.
 
@@ -113,6 +114,14 @@ Before doing anything else, establish the engine environment:
    If no engine has been configured yet, prompt: "No engine is configured.
    Run `/setup-engine` first, or tell me which engine you are using."
 
+**HGF-Web**: steps 3–5 have no files to read (no `modules/`, no
+`breaking-changes.md`, no `deprecated-apis.md`) — read `VERSION.md`,
+`current-best-practices.md` and `ENGINE-CHANNEL.md` instead, plus the project's
+`AGENTS.md` and `rules/hgf-web/*.md`. Skip the knowledge-gap warning: risk is
+always LOW, and the current API is the source under
+`engines/hgf-web/framework/hgf/` — never WebSearch it. Details:
+`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §1, §5.
+
 ---
 
 ## 2. Determine the next ADR number
@@ -124,6 +133,14 @@ Scan `docs/architecture/` for existing ADRs to find the next number.
 ## 3. Gather context
 
 Read related code, existing ADRs, and relevant GDDs from `design/gdd/`.
+
+**HGF-Web**: before drafting, check whether the decision is already made by the
+template (state source, tick, save/migration, i18n, ads/IAP seams, layer
+boundaries). If it is, say so and stop — do not write an ADR that restates a
+template choice. Write one only for a departure: a new library, a new layer or
+state source, a framework change, or a save-field rename/semantics change (which
+also requires `VERSION` +1). Details:
+`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §4, §5, §8.
 
 ### 3a: Architecture Registry Check (BLOCKING gate)
 
@@ -229,6 +246,16 @@ Record answers in the **ADR Dependencies** section. Write "None" for each field 
 ## 5. Generate the ADR
 
 Following this format:
+
+**HGF-Web**: fill the Engine Compatibility table as `Engine: HGF-Web [version
+from engines/hgf-web/framework/hgf/HGF_VERSION.txt]` · `Knowledge Risk: LOW` ·
+`Post-Cutoff APIs Used: None` · `References Consulted:` the three
+`docs/engine-reference/hgf-web/` files and the `rules/hgf-web/*.md` that apply ·
+`Verification Required:` the concrete commands that prove it (`npx tsc --noEmit`,
+`node scripts/verify.cjs`, `npx vite build`, and
+`node engines/hgf-web/tools/validate-architecture.mjs <项目目录>` when imports
+changed). Details:
+`${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §5, §6.
 
 ```markdown
 # ADR-[NNNN]: [Title]
@@ -344,6 +371,13 @@ to implement it.]
      3. Identify engine-specific risks or gotchas not captured in the current ADR draft
    - If the specialist identifies a **blocking issue** (wrong API, deprecated approach, engine version incompatibility): revise the Decision and Engine Compatibility sections accordingly, then confirm the changes with the user before proceeding
    - If the specialist finds **minor notes** only: incorporate them into the ADR's Risks subsection
+
+**HGF-Web**: there is no primary engine specialist — skip this step and note
+"Engine specialist validation skipped — HGF-Web has no engine specialist agent."
+In its place, validate the draft against the local sources: the `rules/hgf-web/*.md`
+hard rules, the template's `AGENTS.md` "一个游戏只改这几处" table, and (when the
+decision touches imports) `node engines/hgf-web/tools/validate-architecture.mjs <项目目录>`.
+Details: `${CLAUDE_PLUGIN_ROOT}/docs/engine-reference/hgf-web/ENGINE-CHANNEL.md` §4, §6, §11.
 
 **Review mode check** — apply before spawning TD-ADR:
 - `solo` → skip. Note: "TD-ADR skipped — Solo mode." Proceed to Step 5.7 (GDD sync check).

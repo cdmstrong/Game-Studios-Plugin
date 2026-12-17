@@ -1,0 +1,22 @@
+{
+  "run_id": "run_example",
+  "job_id": "story023-rewards-1",
+  "story_id": "STORY-023",
+  "role": "gameplay-programmer",
+  "workspace": "auto",
+  "task_type": "standard",
+  "revision": "build-023-1",
+  "objective": "Pause the timer during reward selection and apply each reward once.",
+  "context": [
+    "design/gdd/progression.md"
+  ],
+  "allowed_paths": [
+    "src/progression/rewards.ts",
+    "tests/progression/rewards.test.ts"
+  ],
+  "acceptance": [
+    "Timer stays frozen during selection",
+    "Double click grants one reward",
+    "Input resumes after selection"
+  ]
+}
